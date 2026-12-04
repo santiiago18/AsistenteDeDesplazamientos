@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Historial')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado">
+        <div>
+            <h1>Historial de análisis</h1>
+            <p class="mb-0 text-secondary" th:text="${trayecto.nombre}"></p>
+        </div>
+        <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Volver a trayectos</a>
+    </header>
+    <p class="panel text-secondary" th:if="${#lists.isEmpty(historial)}">Este trayecto todavía no se ha analizado.</p>
+    <div class="panel table-responsive" th:unless="${#lists.isEmpty(historial)}">
+        <table class="table align-middle mb-0">
+            <thead>
+            <tr>
+                <th scope="col">Fecha y hora</th><th scope="col">Tiempo TomTom</th><th scope="col">Retraso</th>
+                <th scope="col">Temperatura</th><th scope="col">Precipitación</th><th scope="col">Recomendación</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="analisis : ${historial}">
+                <th scope="row" th:text="${#temporals.format(analisis.fechaHora, 'dd/MM/yyyy HH:mm')}"></th>
+                <td th:text="${analisis.tiempoRealMinutos != null ? analisis.tiempoRealMinutos + ' min' : 'Sin datos'}"></td>
+                <td th:text="${analisis.retrasoMinutos != null ? analisis.retrasoMinutos + ' min' : 'Sin datos'}"></td>
+                <td th:text="${analisis.temperatura != null ? analisis.temperatura + ' °C' : 'Sin datos'}"></td>
+                <td th:text="${analisis.lluviaMm != null ? analisis.lluviaMm + ' mm' : 'Sin datos'}"></td>
+                <td class="recomendacion">
+                    <span class="badge text-bg-danger mb-1" th:if="${analisis.alertaGenerada}">Alerta</span>
+                    <div th:text="${analisis.mensajeRecomendacion}"></div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

@@ -1,0 +1,37 @@
+package com.miapp.movilidad.service.impl;
+
+import com.miapp.movilidad.dto.ClimaDTO;
+import com.miapp.movilidad.repository.ClimaApiRepository;
+import com.miapp.movilidad.service.ClimaService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
+
+@Service
+public class ClimaServiceImpl implements ClimaService {
+    private static final Logger LOG = LoggerFactory.getLogger(ClimaServiceImpl.class);
+    private final ClimaApiRepository repositorio;
+
+    public ClimaServiceImpl(ClimaApiRepository repositorio) {
+        this.repositorio = repositorio;
+    }
+
+    @Override
+    public ClimaDTO.Actual consultar(Double latitud, Double longitud) {
+        ClimaDTO respuesta;
+        ClimaDTO.Actual clima;
+
+        clima = null;
+        try {
+            respuesta = repositorio.consultar(latitud, longitud);
+            if (respuesta != null && respuesta.current() != null
+                    && respuesta.current().temperatura() != null && respuesta.current().precipitation() != null) {
+                clima = respuesta.current();
+            }
+        } catch (RestClientException excepcion) {
+            LOG.warn("Open-Meteo no pudo devolver el clima ({}).", excepcion.getClass().getSimpleName());
+        }
+        return clima;
+    }
+}
