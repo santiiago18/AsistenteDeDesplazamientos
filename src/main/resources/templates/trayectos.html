@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Trayectos')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado">
+        <div>
+            <h1>Mis trayectos</h1>
+            <p class="text-secondary mb-0">Consulta el último análisis de cada recorrido y calcula cuándo salir.</p>
+        </div>
+        <a th:href="@{/trayectos/nuevo}" class="btn btn-primary">Nuevo trayecto</a>
+    </header>
+    <p class="panel text-secondary" th:if="${#lists.isEmpty(estados)}">Todavía no hay trayectos guardados.</p>
+    <div class="row g-4" th:unless="${#lists.isEmpty(estados)}">
+        <div class="col-12 col-lg-6" th:each="estado : ${estados}"
+             th:with="trayecto=${estado.trayecto()},analisis=${estado.ultimoMonitoreo()}">
+            <article class="panel h-100 d-flex flex-column gap-3">
+                <div>
+                    <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">
+                        <h2 class="h4 mb-0" th:text="${trayecto.nombre}"></h2>
+                        <span class="badge text-bg-light" th:if="${analisis == null}">Sin analizar</span>
+                        <div th:if="${analisis != null}">
+                            <span class="badge text-bg-danger" th:if="${analisis.alertaGenerada}">Alerta</span>
+                            <span class="badge text-bg-info" th:if="${analisis.esDiaNoLectivo == true}">Día no lectivo</span>
+                            <span class="badge text-bg-warning"
+                                  th:if="${!analisis.alertaGenerada and analisis.esDiaNoLectivo != true
+                                           and (analisis.esDiaNoLectivo == null or analisis.retrasoMinutos == null
+                                           or analisis.lluviaMm == null)}">Datos parciales</span>
+                            <span class="badge text-bg-success"
+                                  th:if="${!analisis.alertaGenerada and analisis.esDiaNoLectivo == false
+                                           and analisis.retrasoMinutos != null and analisis.lluviaMm != null}">Sin alerta</span>
+                        </div>
+                    </div>
+                    <p class="text-secondary mt-2 mb-1" th:text="|${trayecto.origenNombre} → ${trayecto.destinoNombre}|"></p>
+                    <p class="small text-secondary mb-0"
+                       th:text="|${trayecto.usuario.nombre} · Llegada a las ${#temporals.format(trayecto.horaObjetivo, 'HH:mm')} · ${trayecto.minutosBase} min habituales|"></p>
+                </div>
+                <div class="resultado" th:classappend="${analisis.alertaGenerada} ? ' resultado-alerta'" th:if="${analisis != null}">
+                    <p class="mb-1" th:text="${analisis.mensajeRecomendacion}"></p>
+                    <small class="text-secondary" th:text="|Último análisis · ${#temporals.format(analisis.fechaHora, 'dd/MM/yyyy HH:mm')}|"></small>
+                </div>
+                <div class="d-flex gap-2 flex-wrap align-items-center mt-auto pt-2">
+                    <form th:action="@{/trayectos/{id}/analizar(id=${trayecto.id})}" method="post">
+                        <button class="btn btn-primary" type="submit">Analizar ahora</button>
+                    </form>
+                    <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/historial(id=${trayecto.id})}">Historial</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/trayectos/editar/{id}(id=${trayecto.id})}">Editar</a>
+                </div>
+            </article>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

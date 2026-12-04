@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Usuarios')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado"><h1>Usuarios</h1></header>
+    <div class="row g-4">
+        <div class="col-12 col-lg-5">
+            <form class="panel" th:action="@{/usuarios/guardar}" th:object="${formulario}" method="post">
+                <h2 class="h4" th:text="*{id == null ? 'Nuevo usuario' : 'Editar usuario'}"></h2>
+                <input type="hidden" th:field="*{id}">
+                <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="nombre">Nombre</label>
+                <input class="form-control" th:field="*{nombre}" maxlength="100" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{nombre}"></div>
+            </div>
+            <div class="col-12">
+                <label class="form-label" for="email">Correo electrónico</label>
+                <input class="form-control" th:field="*{email}" type="email" maxlength="255" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{email}"></div>
+            </div>
+                    <div class="col-12">
+                        <label class="form-label" for="contrasena">Contraseña</label>
+                        <input class="form-control" name="contrasena" id="contrasena" type="password"
+                               autocomplete="new-password" minlength="8" maxlength="128"
+                               th:required="*{id == null}" th:classappend="${#fields.hasErrors('contrasena')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{contrasena}"></div>
+                        <div class="form-text" th:if="*{id != null}">Déjala vacía para conservar la contraseña actual.</div>
+                    </div>
+            <div class="col-12">
+                <label class="form-label" for="urlCalendarioIcs">Enlace al calendario (.ics)</label>
+                <input class="form-control" th:field="*{urlCalendarioIcs}" type="url" maxlength="1000" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{urlCalendarioIcs}"></div>
+            </div>
+                </div>
+                <button class="btn btn-primary mt-4" type="submit">Guardar usuario</button>
+                <a class="btn btn-link mt-4" th:if="*{id != null}" th:href="@{/usuarios}">Cancelar</a>
+            </form>
+        </div>
+        <div class="col-12 col-lg-7">
+            <section class="panel">
+                <h2 class="h4">Usuarios registrados</h2>
+                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(usuarios)}">Todavía no hay usuarios.</p>
+                <div class="registro" th:each="usuario : ${usuarios}">
+                    <div>
+                        <strong th:text="${usuario.nombre}"></strong>
+                        <div class="small text-secondary text-break" th:text="${usuario.email}"></div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/usuarios/editar/{id}(id=${usuario.id})}">Editar</a>
+                        <form method="post" th:action="@{/usuarios/eliminar/{id}(id=${usuario.id})}"
+                              onsubmit="return confirm('¿Eliminar este usuario, sus trayectos y el historial asociado?')">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

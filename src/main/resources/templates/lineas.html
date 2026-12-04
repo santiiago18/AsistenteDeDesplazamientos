@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Líneas de transporte')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado"><h1>Líneas de transporte</h1></header>
+    <div class="row g-4">
+        <div class="col-12 col-lg-5">
+            <form class="panel" th:action="@{/lineas/guardar}" th:object="${formulario}" method="post">
+                <h2 class="h4" th:text="*{id == null ? 'Nueva línea' : 'Editar línea'}"></h2>
+                <input type="hidden" th:field="*{id}">
+                <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label" for="codigo">Código</label>
+                <input class="form-control" th:field="*{codigo}" maxlength="40" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{codigo}"></div>
+            </div>
+                    <div class="col-12">
+                        <label class="form-label" for="tipo">Tipo de transporte</label>
+                        <select class="form-select" th:field="*{tipo}" th:errorclass="is-invalid" required>
+                            <option value="">Selecciona un tipo</option>
+                            <option value="AUTOBUS">Autobús</option>
+                            <option value="METRO">Metro</option>
+                            <option value="CERCANIAS">Cercanías</option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{tipo}"></div>
+                    </div>
+            <div class="col-12">
+                <label class="form-label" for="descripcion">Descripción</label>
+                <input class="form-control" th:field="*{descripcion}" maxlength="160" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{descripcion}"></div>
+            </div>
+                </div>
+                <button class="btn btn-primary mt-4" type="submit">Guardar línea</button>
+                <a class="btn btn-link mt-4" th:if="*{id != null}" th:href="@{/lineas}">Cancelar</a>
+            </form>
+        </div>
+        <div class="col-12 col-lg-7">
+            <section class="panel">
+                <h2 class="h4">Catálogo</h2>
+                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(lineas)}">Todavía no hay líneas guardadas.</p>
+                <div class="registro" th:each="linea : ${lineas}">
+                    <div>
+                        <strong th:text="|${linea.codigo} · ${linea.descripcion}|"></strong>
+                        <div class="small text-secondary" th:text="${{AUTOBUS: 'Autobús', METRO: 'Metro', CERCANIAS: 'Cercanías'}[linea.tipo]}"></div>
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <a class="btn btn-sm btn-outline-secondary" th:href="@{/lineas/editar/{id}(id=${linea.id})}">Editar</a>
+                        <form method="post" th:action="@{/lineas/eliminar/{id}(id=${linea.id})}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

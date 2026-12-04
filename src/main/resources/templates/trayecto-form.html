@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Editar trayecto')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado">
+        <h1 th:text="${trayecto == null ? 'Nuevo trayecto' : 'Editar trayecto'}"></h1>
+        <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Volver a trayectos</a>
+    </header>
+    <p class="alert alert-info" th:if="${#lists.isEmpty(usuarios)}">
+        <a class="alert-link" th:href="@{/usuarios}">Crea un usuario</a> para asignarle este trayecto.
+    </p>
+    <form class="panel mb-4" th:action="@{/trayectos/guardar}" th:object="${formulario}" method="post">
+        <input type="hidden" th:field="*{id}">
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="nombre">Nombre del trayecto</label>
+                <input class="form-control" th:field="*{nombre}" required maxlength="120" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{nombre}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="usuarioId">Usuario</label>
+                <select class="form-select" th:field="*{usuarioId}" th:errorclass="is-invalid" required>
+                    <option value="">Selecciona un usuario</option>
+                    <option th:each="usuario : ${usuarios}" th:value="${usuario.id}" th:text="${usuario.nombre}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{usuarioId}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="origenNombre">Origen</label>
+                <input class="form-control" th:field="*{origenNombre}" required maxlength="120" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{origenNombre}"></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="origenLat">Latitud de origen</label>
+                <input class="form-control" th:field="*{origenLat}" type="number" step="any" min="-90" max="90" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{origenLat}"></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="origenLon">Longitud de origen</label>
+                <input class="form-control" th:field="*{origenLon}" type="number" step="any" min="-180" max="180" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{origenLon}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="destinoNombre">Destino</label>
+                <input class="form-control" th:field="*{destinoNombre}" required maxlength="120" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{destinoNombre}"></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="destinoLat">Latitud de destino</label>
+                <input class="form-control" th:field="*{destinoLat}" type="number" step="any" min="-90" max="90" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{destinoLat}"></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label" for="destinoLon">Longitud de destino</label>
+                <input class="form-control" th:field="*{destinoLon}" type="number" step="any" min="-180" max="180" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{destinoLon}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="horaObjetivo">Hora de llegada</label>
+                <input class="form-control" th:field="*{horaObjetivo}" type="time" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{horaObjetivo}"></div>
+            </div>
+            <div class="col-12 col-md-6">
+                <label class="form-label" for="minutosBase">Duración habitual (min)</label>
+                <input class="form-control" th:field="*{minutosBase}" type="number" min="1" max="1440" step="1" required th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{minutosBase}"></div>
+            </div>
+        </div>
+        <button class="btn btn-primary mt-4" type="submit" th:disabled="${#lists.isEmpty(usuarios)}">Guardar trayecto</button>
+    </form>
+    <section class="panel mb-4" id="tramos" th:if="${trayecto != null}">
+        <h2 class="h4">Tramos de transporte</h2>
+        <p class="text-secondary" th:if="${#lists.isEmpty(trayecto.tramos)}">Este trayecto todavía no tiene tramos.</p>
+        <div class="border-bottom py-3" th:each="tramo : ${trayecto.tramos}">
+            <form class="row g-2 align-items-end" method="post"
+                  th:action="@{/trayectos/{id}/tramos/{tramoId}(id=${trayecto.id},tramoId=${tramo.id})}"
+                  th:with="clave=|tramo-${tramo.id}|">
+                <div th:replace="~{:: camposTramo(${tramo}, ${clave})}"></div>
+                <div class="col-12 col-lg-auto d-flex gap-2">
+                    <button class="btn btn-outline-primary" type="submit">Guardar</button>
+                    <button class="btn btn-outline-danger" type="submit" formnovalidate
+                            th:formaction="@{/trayectos/{id}/tramos/{tramoId}/eliminar(id=${trayecto.id},tramoId=${tramo.id})}">Quitar</button>
+                </div>
+            </form>
+        </div>
+        <p class="mt-3 mb-0" th:if="${#lists.isEmpty(lineas)}"><a th:href="@{/lineas}">Crea una línea</a> para poder añadir tramos.</p>
+        <form class="row g-2 align-items-end pt-3" method="post" th:unless="${#lists.isEmpty(lineas)}"
+              th:action="@{/trayectos/{id}/tramos(id=${trayecto.id})}">
+            <div th:replace="~{:: camposTramo(null, 'nuevo-tramo')}"></div>
+            <div class="col-12 col-lg-auto"><button class="btn btn-primary" type="submit">Añadir tramo</button></div>
+        </form>
+    </section>
+    <a class="btn btn-outline-danger" th:if="${trayecto != null}" th:href="@{/trayectos/eliminar/{id}(id=${trayecto.id})}">Eliminar trayecto</a>
+    <template>
+        <th:block th:fragment="camposTramo(tramo, clave)">
+            <div class="col-12 col-lg">
+                <label class="form-label" th:for="|linea-${clave}|">Línea</label>
+                <select class="form-select" name="lineaId" th:id="|linea-${clave}|" required>
+                    <option value="">Selecciona una línea</option>
+                    <option th:each="linea : ${lineas}" th:value="${linea.id}"
+                            th:selected="${tramo != null and tramo.lineaTransporte.id == linea.id}"
+                            th:text="|${linea.codigo} · ${linea.descripcion}|"></option>
+                </select>
+            </div>
+            <div class="col-5 col-lg-2">
+                <label class="form-label" th:for="|orden-${clave}|">Orden</label>
+                <input class="form-control" type="number" name="orden" th:id="|orden-${clave}|"
+                       th:value="${tramo?.orden}" min="1" max="999" required>
+            </div>
+            <div class="col-7 col-lg-2">
+                <label class="form-label" th:for="|minutos-${clave}|">Transbordo (min)</label>
+                <input class="form-control" type="number" name="minutosTransbordo" th:id="|minutos-${clave}|"
+                       th:value="${tramo == null ? 0 : tramo.minutosTransbordo}" min="0" max="1440" required>
+            </div>
+        </th:block>
+    </template>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

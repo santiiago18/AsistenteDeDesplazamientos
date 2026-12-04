@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Operación interrumpida')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <section class="panel panel-estrecho">
+        <h1>Operación interrumpida</h1>
+        <p th:text="${detalle}"></p>
+        <a class="btn btn-primary" th:href="@{/trayectos}">Volver a trayectos</a>
+    </section>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>
