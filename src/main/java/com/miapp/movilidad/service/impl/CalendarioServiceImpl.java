@@ -49,8 +49,8 @@ public class CalendarioServiceImpl implements CalendarioService {
         encontrado = false;
         while (indice < festivos.length && !encontrado) {
             festivo = festivos[indice];
-            encontrado = fecha.equals(festivo.date()) && (festivo.global()
-                    || (festivo.counties() != null && festivo.counties().contains("ES-MD")));
+            encontrado = fecha.equals(festivo.getDate()) && (festivo.isGlobal()
+                    || (festivo.getCounties() != null && festivo.getCounties().contains("ES-MD")));
             indice++;
         }
         return encontrado;

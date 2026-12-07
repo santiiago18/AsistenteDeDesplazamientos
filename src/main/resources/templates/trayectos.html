@@ -15,7 +15,7 @@
     <p class="panel text-secondary" th:if="${#lists.isEmpty(estados)}">Todavía no hay trayectos guardados.</p>
     <div class="row g-4" th:unless="${#lists.isEmpty(estados)}">
         <div class="col-12 col-lg-6" th:each="estado : ${estados}"
-             th:with="trayecto=${estado.trayecto()},analisis=${estado.ultimoMonitoreo()}">
+             th:with="trayecto=${estado.trayecto},analisis=${estado.ultimoMonitoreo}">
             <article class="panel h-100 d-flex flex-column gap-3">
                 <div>
                     <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">

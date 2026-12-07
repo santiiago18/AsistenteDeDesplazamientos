@@ -26,8 +26,8 @@ public class TraficoServiceImpl implements TraficoService {
         resumen = null;
         try {
             respuesta = repositorio.consultar(trayecto);
-            if (respuesta != null && respuesta.routes() != null && !respuesta.routes().isEmpty()) {
-                resumen = respuesta.routes().get(0).summary();
+            if (respuesta != null && respuesta.getRoutes() != null && !respuesta.getRoutes().isEmpty()) {
+                resumen = respuesta.getRoutes().get(0).getSummary();
             }
         } catch (RestClientException excepcion) {
             LOG.warn("TomTom no pudo devolver el tráfico ({}).", excepcion.getClass().getSimpleName());

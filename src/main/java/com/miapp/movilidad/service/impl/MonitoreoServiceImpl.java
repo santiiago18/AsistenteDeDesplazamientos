@@ -113,12 +113,12 @@ public class MonitoreoServiceImpl implements MonitoreoService {
         temperatura = null;
         lluvia = null;
         if (resumen != null) {
-            duracion = convertirAMinutos(resumen.travelTimeInSeconds());
-            retraso = convertirAMinutos(resumen.trafficDelayInSeconds());
+            duracion = convertirAMinutos(resumen.getTravelTimeInSeconds());
+            retraso = convertirAMinutos(resumen.getTrafficDelayInSeconds());
         }
         if (tiempo != null) {
-            temperatura = tiempo.temperatura();
-            lluvia = tiempo.precipitation();
+            temperatura = tiempo.getTemperatura();
+            lluvia = tiempo.getPrecipitation();
         }
         minutos = calcularDuracion(trayecto, retraso, lluvia);
         salida = fechaHora.toLocalDate().atTime(trayecto.getHoraObjetivo()).minusMinutes(minutos);

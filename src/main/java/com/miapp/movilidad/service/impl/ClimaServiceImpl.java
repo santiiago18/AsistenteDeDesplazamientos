@@ -25,9 +25,10 @@ public class ClimaServiceImpl implements ClimaService {
         clima = null;
         try {
             respuesta = repositorio.consultar(latitud, longitud);
-            if (respuesta != null && respuesta.current() != null
-                    && respuesta.current().temperatura() != null && respuesta.current().precipitation() != null) {
-                clima = respuesta.current();
+            if (respuesta != null && respuesta.getCurrent() != null
+                    && respuesta.getCurrent().getTemperatura() != null
+                    && respuesta.getCurrent().getPrecipitation() != null) {
+                clima = respuesta.getCurrent();
             }
         } catch (RestClientException excepcion) {
             LOG.warn("Open-Meteo no pudo devolver el clima ({}).", excepcion.getClass().getSimpleName());
