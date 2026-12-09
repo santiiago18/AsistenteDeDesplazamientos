@@ -47,7 +47,7 @@ final class LectorGtfs {
         return rutas;
     }
 
-    private Map<String, ParadaGtfs> leerParadas(ZipFile zip) throws IOException {
+    Map<String, ParadaGtfs> leerParadas(ZipFile zip) throws IOException {
         Map<String, ParadaGtfs> paradas;
 
         paradas = new HashMap<>();
@@ -74,6 +74,7 @@ final class LectorGtfs {
         Map<String, ServicioGtfs> servicios;
         List<ExpedicionGtfs> expediciones;
         ServicioGtfs servicio;
+        Set<String> seleccionados;
 
         borradores = new HashMap<>();
         TablaGtfs.leer(zip, "trips.txt", true, (c, f) -> {
@@ -84,7 +85,11 @@ final class LectorGtfs {
         });
         TablaGtfs.leer(zip, "stop_times.txt", true, (c, f) -> guardarPaso(borradores, c, f));
         TablaGtfs.leer(zip, "frequencies.txt", false, (c, f) -> guardarFrecuencia(borradores, c, f));
-        servicios = leerServicios(zip, borradores);
+        seleccionados = new HashSet<>();
+        for (Borrador borrador : borradores.values()) {
+            seleccionados.add(borrador.servicio);
+        }
+        servicios = leerServicios(zip, seleccionados);
         expediciones = new ArrayList<>();
         for (Map.Entry<String, Borrador> entrada : borradores.entrySet()) {
             servicio = servicios.get(entrada.getValue().servicio);
@@ -126,16 +131,11 @@ final class LectorGtfs {
         }
     }
 
-    private Map<String, ServicioGtfs> leerServicios(ZipFile zip, Map<String, Borrador> borradores) throws IOException {
+    Map<String, ServicioGtfs> leerServicios(ZipFile zip, Set<String> seleccionados) throws IOException {
         Map<String, Map<LocalDate, Boolean>> excepciones;
         Map<String, ServicioGtfs> servicios;
-        Set<String> seleccionados;
         Map<LocalDate, Boolean> fechas;
 
-        seleccionados = new HashSet<>();
-        for (Borrador borrador : borradores.values()) {
-            seleccionados.add(borrador.servicio);
-        }
         excepciones = new HashMap<>();
         servicios = new HashMap<>();
         TablaGtfs.leer(zip, "calendar_dates.txt", false, (c, f) -> {
@@ -177,7 +177,7 @@ final class LectorGtfs {
         return LocalDate.parse(fecha, DateTimeFormatter.BASIC_ISO_DATE);
     }
 
-    private int segundos(String hora) {
+    static int segundos(String hora) {
         int resultado;
         String[] partes;
 

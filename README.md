@@ -37,4 +37,10 @@ En **Datos de transporte** descarga o actualiza los ZIP oficiales de Interurbano
 
 En **Agenda** crea una cita con un trayecto guardado y su fecha y hora de llegada. Al abrir la cita se calcula el plan para esa fecha. A las 20:00, con la aplicación en marcha, se revisan las citas del día siguiente.
 
+## Rutas combinadas
+
+En **Buscar ruta** selecciona el origen y el destino por nombre de parada o desde el mapa, e indica cuándo quieres llegar. Los trayectos guardados y las citas rellenan esos datos al pulsar **Buscar otras combinaciones**. El buscador prueba hasta cuatro vehículos, utiliza los calendarios de cada red y reserva un margen en los transbordos. Los tiempos a pie se estiman por distancia entre puntos.
+
+En las consultas próximas a la hora del viaje la página se actualiza cada minuto y aplica los cambios de Renfe que coincidan con un viaje del GTFS. **Ya estoy en este vehículo** fija la parada de bajada prevista y calcula el resto desde allí. Si la actualización invalida un enlace, vuelve a buscarlo. Para los operadores sin tiempos en directo se usan sus horarios o frecuencias publicadas.
+
 Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y OpenStreetMap y puede mostrar un esquema local si la cartografía no carga.

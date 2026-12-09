@@ -1,0 +1,423 @@
+package com.miapp.movilidad.service.impl;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.miapp.movilidad.dto.BusquedaRutaFormulario;
+import com.miapp.movilidad.dto.RutaCombinada;
+import com.miapp.movilidad.dto.RutaCombinada.Etapa;
+import com.miapp.movilidad.dto.UbicacionTransporte;
+import com.miapp.movilidad.repository.gtfs.ActualizacionesRenfeRepository;
+import com.miapp.movilidad.repository.gtfs.DatosRed;
+import com.miapp.movilidad.repository.gtfs.ParadaGtfs;
+import com.miapp.movilidad.repository.gtfs.PasoGtfs;
+import com.miapp.movilidad.repository.gtfs.RedGtfs;
+import com.miapp.movilidad.repository.gtfs.RedTransporteRepository;
+import com.miapp.movilidad.repository.gtfs.ViajeRed;
+import com.miapp.movilidad.service.DatoIncorrectoException;
+import org.springframework.stereotype.Service;
+
+@Service
+public class RutasCombinadasService {
+    private static final int HORA = 3600;
+    private static final int VENTANA_PREVIA = 4 * HORA;
+    private static final int VENTANA_POSTERIOR = 2 * HORA;
+    private final RedTransporteRepository red;
+    private final ActualizacionesRenfeRepository actualizaciones;
+    private final AjustesRenfe ajustes;
+    private final BuscadorConexiones buscador;
+    private final Clock reloj;
+
+    public RutasCombinadasService(RedTransporteRepository red, ActualizacionesRenfeRepository actualizaciones,
+                                 AjustesRenfe ajustes, BuscadorConexiones buscador, Clock reloj) {
+        this.red = red;
+        this.actualizaciones = actualizaciones;
+        this.ajustes = ajustes;
+        this.buscador = buscador;
+        this.reloj = reloj;
+    }
+
+    public RutaCombinada buscar(BusquedaRutaFormulario formulario) {
+        Contexto contexto;
+        BuscadorConexiones.Solucion publicado;
+        BuscadorConexiones.Solucion solucion;
+        String aviso;
+
+        contexto = crearContexto(formulario);
+        if (formulario.getEnViaje() != null && !formulario.getEnViaje().isBlank()) {
+            return seguir(formulario.getEnViaje(), formulario.getBajar(), contexto);
+        }
+        publicado = resolver(contexto.publicados, contexto);
+        solucion = publicado;
+        aviso = "";
+        if (!contexto.cambios.isEmpty()) {
+            aviso = detectarRiesgo(publicado, contexto.cambios);
+            solucion = resolver(contexto.actualizados, contexto);
+        }
+        return presentar(contexto, solucion, null, aviso);
+    }
+
+    private Contexto crearContexto(BusquedaRutaFormulario formulario) {
+        LocalDateTime objetivo;
+        LocalDateTime ahora;
+        LocalDate fecha;
+        UbicacionTransporte origen;
+        UbicacionTransporte destino;
+        int limite;
+        int desde;
+        boolean directo;
+
+        ahora = LocalDateTime.now(reloj);
+        objetivo = formulario.getLlegada();
+        if (objetivo == null || objetivo.isBefore(ahora.toLocalDate().atStartOfDay())
+                || objetivo.isAfter(ahora.plusDays(14))) {
+            throw new DatoIncorrectoException("llegada", "Elige una fecha entre hoy y los próximos 14 días.");
+        }
+        origen = validarPunto("origen", formulario.getOrigen(), formulario.getOrigenLat(), formulario.getOrigenLon());
+        destino = validarPunto("destino", formulario.getDestino(), formulario.getDestinoLat(), formulario.getDestinoLon());
+        fecha = objetivo.toLocalDate();
+        limite = objetivo.toLocalTime().toSecondOfDay();
+        desde = limite - VENTANA_PREVIA;
+        directo = fecha.equals(ahora.toLocalDate()) && desde <= ahora.toLocalTime().toSecondOfDay() + HORA;
+        if (fecha.equals(ahora.toLocalDate())) {
+            desde = Math.max(desde, ahora.toLocalTime().toSecondOfDay());
+        }
+        return cargarRed(fecha, desde, limite, directo, origen, destino);
+    }
+
+    private UbicacionTransporte validarPunto(String campo, String nombre, Double latitud, Double longitud) {
+        if (latitud == null || longitud == null || !Double.isFinite(latitud) || !Double.isFinite(longitud)
+                || Math.abs(latitud) > 85 || Math.abs(longitud) > 180) {
+            throw new DatoIncorrectoException(campo, "Selecciona la ubicación en la lista de paradas o en el mapa.");
+        }
+        return new UbicacionTransporte(ValidacionDatos.textoObligatorio(campo, nombre, 180), latitud, longitud);
+    }
+
+    private Contexto cargarRed(LocalDate fecha, int desde, int limite, boolean directo,
+                                UbicacionTransporte origen, UbicacionTransporte destino) {
+        List<ViajeRuta> publicados;
+        List<ViajeRuta> actualizados;
+        List<ParadaRuta> paradas;
+        List<String> redesSinHorarios;
+        Map<RedGtfs, DatosRed> horarios;
+        Map<String, ViajeRuta> cambios;
+        Map<String, JsonNode> novedades;
+        DatosRed datos;
+        int inicioBloque;
+        int finBloque;
+        int hasta;
+
+        publicados = new ArrayList<>();
+        actualizados = new ArrayList<>();
+        paradas = new ArrayList<>();
+        redesSinHorarios = new ArrayList<>();
+        horarios = new EnumMap<>(RedGtfs.class);
+        cambios = new HashMap<>();
+        hasta = Math.max(desde, limite) + VENTANA_POSTERIOR;
+        inicioBloque = Math.floorDiv(Math.max(desde, limite - VENTANA_PREVIA), HORA) * HORA;
+        finBloque = Math.floorDiv(hasta, HORA) * HORA + HORA;
+        for (DatosRed disponible : red.consultar(fecha, inicioBloque - HORA, finBloque)) {
+            horarios.put(disponible.red(), disponible);
+        }
+        novedades = directo && horarios.containsKey(RedGtfs.CERCANIAS) ? actualizaciones.consultar() : Map.of();
+        for (RedGtfs redGtfs : RedGtfs.values()) {
+            datos = horarios.get(redGtfs);
+            if (datos == null || datos.viajes().isEmpty()) {
+                redesSinHorarios.add(redGtfs.getEtiqueta());
+            } else {
+                agregarRed(datos, novedades, fecha, paradas, publicados, actualizados, cambios);
+            }
+        }
+        return new Contexto(fecha, desde, limite, hasta, directo, origen, destino, new ParadasCercanas(paradas),
+                publicados, actualizados, cambios, redesSinHorarios);
+    }
+
+    private void agregarRed(DatosRed datos, Map<String, JsonNode> novedades, LocalDate fecha,
+                            List<ParadaRuta> paradas, List<ViajeRuta> publicados, List<ViajeRuta> actualizados,
+                            Map<String, ViajeRuta> cambios) {
+        Map<String, ParadaRuta> indice;
+        ViajeRuta publicado;
+        ViajeRuta actualizado;
+        ParadaRuta parada;
+
+        indice = new HashMap<>();
+        for (ViajeRed viaje : datos.viajes()) {
+            for (PasoGtfs paso : viaje.pasos()) {
+                if (!indice.containsKey(paso.getParadaId())) {
+                    parada = new ParadaRuta(datos.red(), datos.paradas().get(paso.getParadaId()));
+                    indice.put(paso.getParadaId(), parada);
+                    paradas.add(parada);
+                }
+            }
+            publicado = ViajeRuta.publicado(viaje, indice);
+            actualizado = ajustes.aplicar(publicado, novedades, fecha);
+            publicados.add(publicado);
+            actualizados.add(actualizado);
+            if (actualizado.actualizado()) {
+                cambios.put(viaje.clave(), actualizado);
+            }
+        }
+    }
+
+    private BuscadorConexiones.Solucion resolver(List<ViajeRuta> viajes, Contexto contexto) {
+        BuscadorConexiones.Solucion solucion;
+        List<ParadasCercanas.Cercana> origen;
+        List<ParadasCercanas.Cercana> destino;
+
+        origen = accesos(contexto.redPeatonal, contexto.origen);
+        destino = accesos(contexto.redPeatonal, contexto.destino);
+        solucion = buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.limite, true);
+        if (solucion == null || solucion.momento() < contexto.desde) {
+            solucion = buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.desde, false);
+            if (solucion != null && solucion.momento() > contexto.hasta) {
+                solucion = null;
+            }
+        }
+        return solucion;
+    }
+
+    private List<ParadasCercanas.Cercana> accesos(ParadasCercanas redPeatonal, UbicacionTransporte punto) {
+        return redPeatonal.buscar(punto.latitud(), punto.longitud(), ParadasCercanas.RADIO_ACCESO);
+    }
+
+    private RutaCombinada seguir(String id, Integer orden, Contexto contexto) {
+        ViajeRuta viaje;
+        PasoGtfs bajada;
+        ParadaRuta parada;
+        int disponible;
+        BuscadorConexiones.Solucion solucion;
+        Reanudacion reanudacion;
+        String aviso;
+
+        viaje = buscarViaje(id, contexto);
+        bajada = buscarBajada(viaje, orden);
+        if (viaje == null || bajada == null || viaje.cancelado() || !viaje.permiteBajar(bajada)) {
+            return presentar(contexto, null, null,
+                    "El vehículo o la parada seleccionada ya no está disponible. Indica dónde estás para recalcular.");
+        }
+        parada = viaje.paradas().get(bajada.getParadaId());
+        disponible = Math.max(viaje.llegada(bajada), contexto.desde);
+        reanudacion = new Reanudacion(parada, disponible, viaje, bajada);
+        solucion = continuarDesde(reanudacion, contexto, contexto.actualizados);
+        aviso = avisoSeguimiento(reanudacion, contexto);
+        return presentar(contexto, solucion, reanudacion, aviso);
+    }
+
+    private ViajeRuta buscarViaje(String id, Contexto contexto) {
+        ViajeRuta encontrado;
+
+        encontrado = contexto.cambios.get(id);
+        if (encontrado == null) {
+            for (ViajeRuta viaje : contexto.publicados) {
+                if (viaje.horario().clave().equals(id)) {
+                    encontrado = viaje;
+                    break;
+                }
+            }
+        }
+        return encontrado;
+    }
+
+    private PasoGtfs buscarBajada(ViajeRuta viaje, Integer orden) {
+        if (viaje != null && orden != null) {
+            for (PasoGtfs paso : viaje.horario().pasos()) {
+                if (paso.getOrden() == orden) {
+                    return paso;
+                }
+            }
+        }
+        return null;
+    }
+
+    private BuscadorConexiones.Solucion continuarDesde(Reanudacion reanudacion, Contexto contexto,
+                                                       List<ViajeRuta> viajes) {
+        BuscadorConexiones.Solucion opcion;
+        UbicacionTransporte punto;
+        List<ViajeRuta> siguientes;
+        List<ParadasCercanas.Cercana> bajada;
+        double metros;
+        int llegadaAPie;
+
+        bajada = contexto.redPeatonal.transbordos(reanudacion.parada);
+        punto = contexto.destino;
+        siguientes = viajes.stream().filter(viaje -> viaje.horario() != reanudacion.viaje.horario()).toList();
+        opcion = buscador.buscar(siguientes, contexto.redPeatonal, bajada, accesos(contexto.redPeatonal, punto),
+                reanudacion.momento + ParadasCercanas.MARGEN_TRANSBORDO, false);
+        metros = ParadasCercanas.distancia(reanudacion.parada.datos().getLatitud(),
+                reanudacion.parada.datos().getLongitud(), punto.latitud(), punto.longitud());
+        llegadaAPie = reanudacion.momento + ParadasCercanas.segundosAPie(metros);
+        if (metros <= ParadasCercanas.RADIO_ACCESO && (opcion == null || llegadaAPie <= opcion.momento())) {
+            opcion = new BuscadorConexiones.Solucion(List.of(), llegadaAPie);
+        }
+        return opcion != null && opcion.momento() <= contexto.hasta ? opcion : null;
+    }
+
+    private String avisoSeguimiento(Reanudacion actual, Contexto contexto) {
+        int publicada;
+        BuscadorConexiones.Solucion planPublicado;
+        BuscadorConexiones.Tramo enlace;
+        ViajeRuta cambiado;
+        int nuevaSalida;
+
+        publicada = actual.viaje.horario().llegada(actual.bajada);
+        planPublicado = continuarDesde(new Reanudacion(actual.parada, publicada, actual.viaje, actual.bajada),
+                contexto, contexto.publicados);
+        if (planPublicado != null && !planPublicado.tramos().isEmpty()) {
+            enlace = planPublicado.tramos().get(0);
+            cambiado = contexto.cambios.getOrDefault(enlace.viaje().horario().clave(), enlace.viaje());
+            nuevaSalida = cambiado.limiteEmbarque(enlace.subir());
+            if (cambiado.cancelado() || !cambiado.permiteSubir(enlace.subir())
+                    || enlaceInviable(actual.momento, actual.parada, nuevaSalida, enlace.origen())) {
+                return "El enlace previsto con " + enlace.viaje().horario().linea()
+                        + " ya no cuadra. Se ha vuelto a buscar desde tu parada de bajada.";
+            }
+        }
+        return "";
+    }
+
+    private String detectarRiesgo(BuscadorConexiones.Solucion publicado, Map<String, ViajeRuta> cambios) {
+        BuscadorConexiones.Tramo anterior;
+        ViajeRuta previo;
+        ViajeRuta actualizado;
+
+        anterior = null;
+        previo = null;
+        if (publicado != null) {
+            for (BuscadorConexiones.Tramo tramo : publicado.tramos()) {
+                actualizado = cambios.getOrDefault(tramo.viaje().horario().clave(), tramo.viaje());
+                if (actualizado.cancelado() || !actualizado.permiteSubir(tramo.subir())
+                        || !actualizado.permiteBajar(tramo.bajar())) {
+                    return "Renfe ha publicado una cancelación o un cambio de parada. Se ha vuelto a buscar la ruta.";
+                }
+                if (anterior != null && enlaceInviable(previo.llegada(anterior.bajar()), anterior.destino(),
+                        actualizado.limiteEmbarque(tramo.subir()), tramo.origen())) {
+                    return "El enlace previsto con " + tramo.viaje().horario().linea()
+                            + " ya no da tiempo según la actualización de Renfe. Se ha vuelto a buscar la ruta.";
+                }
+                anterior = tramo;
+                previo = actualizado;
+            }
+        }
+        return "";
+    }
+
+    private boolean enlaceInviable(int llegada, ParadaRuta bajar, int salida, ParadaRuta subir) {
+        double metros;
+
+        metros = ParadasCercanas.distancia(bajar.datos().getLatitud(), bajar.datos().getLongitud(),
+                subir.datos().getLatitud(), subir.datos().getLongitud());
+        return llegada + ParadasCercanas.segundosAPie(metros) + ParadasCercanas.MARGEN_TRANSBORDO > salida;
+    }
+
+    private RutaCombinada presentar(Contexto contexto, BuscadorConexiones.Solucion solucion,
+                                    Reanudacion reanudacion, String aviso) {
+        List<Etapa> etapas;
+        int salida;
+        int llegada;
+
+        if (solucion == null) {
+            return new RutaCombinada(null, null, List.of(), aviso, reanudacion != null, contexto.directo, false,
+                    contexto.redesSinHorarios);
+        }
+        etapas = new ArrayList<>();
+        salida = agregarInicio(etapas, contexto, solucion, reanudacion);
+        llegada = agregarEtapas(etapas, solucion, contexto, reanudacion);
+        return new RutaCombinada(hora(contexto, salida), hora(contexto, llegada), List.copyOf(etapas), aviso,
+                reanudacion != null, contexto.directo, llegada <= contexto.limite, contexto.redesSinHorarios);
+    }
+
+    private int agregarInicio(List<Etapa> etapas, Contexto contexto, BuscadorConexiones.Solucion solucion,
+                               Reanudacion reanudacion) {
+        BuscadorConexiones.Tramo primero;
+        int salida;
+
+        if (reanudacion != null) {
+            etapas.add(new Etapa("Baja en " + reanudacion.parada.datos().getNombre(),
+                    reanudacion.viaje.horario().linea(), hora(contexto, reanudacion.momento),
+                    hora(contexto, reanudacion.momento), reanudacion.viaje.horario().red().getEtiqueta(),
+                    fuente(reanudacion.viaje), null, null, reanudacion.viaje.actualizado()));
+            return reanudacion.momento;
+        }
+        primero = solucion.tramos().get(0);
+        salida = primero.limiteEmbarque() - caminar(contexto.origen, primero.origen());
+        etapas.add(caminata(contexto, "Ve a " + primero.origen().datos().getNombre(), salida, primero.salida()));
+        return salida;
+    }
+
+    private int agregarEtapas(List<Etapa> etapas, BuscadorConexiones.Solucion solucion, Contexto contexto,
+                               Reanudacion reanudacion) {
+        ParadaRuta previa;
+        int momento;
+        int llegada;
+
+        previa = reanudacion == null ? null : reanudacion.parada;
+        momento = reanudacion == null ? 0 : reanudacion.momento;
+        for (BuscadorConexiones.Tramo tramo : solucion.tramos()) {
+            if (previa != null) {
+                etapas.add(caminata(contexto, "Transborda en " + tramo.origen().datos().getNombre(), momento, tramo.salida()));
+            }
+            etapas.add(vehiculo(contexto, tramo));
+            previa = tramo.destino();
+            momento = tramo.llegada();
+        }
+        llegada = momento + caminar(contexto.destino, previa);
+        etapas.add(caminata(contexto, "Llega a " + contexto.destino.nombre(), momento, llegada));
+        return llegada;
+    }
+
+    private int caminar(UbicacionTransporte punto, ParadaRuta parada) {
+        return ParadasCercanas.segundosAPie(ParadasCercanas.distancia(punto.latitud(), punto.longitud(),
+                parada.datos().getLatitud(), parada.datos().getLongitud()));
+    }
+
+    private Etapa vehiculo(Contexto contexto, BuscadorConexiones.Tramo tramo) {
+        ViajeRuta viaje;
+        ViajeRed horario;
+        String titulo;
+        String detalle;
+        boolean seguir;
+
+        viaje = tramo.viaje();
+        horario = viaje.horario();
+        titulo = horario.orientativo() ? "Embarque orientativo · " : "Coge ";
+        detalle = tramo.origen().datos().getNombre() + " → " + tramo.destino().datos().getNombre();
+        if (!horario.sentido().isBlank()) {
+            detalle += " · dirección " + horario.sentido();
+        }
+        if (horario.orientativo()) {
+            detalle += " · frecuencia publicada: " + (horario.esperaOrientativa() + 59) / 60 + " min";
+        }
+        seguir = contexto.directo && !horario.orientativo() && tramo.salida() <= contexto.desde + 1800
+                && tramo.llegada() >= contexto.desde - 300;
+        return new Etapa(titulo + horario.linea(), detalle, hora(contexto, tramo.salida()), hora(contexto, tramo.llegada()),
+                horario.red().getEtiqueta(), fuente(viaje), seguir ? horario.clave() : null,
+                seguir ? tramo.bajar().getOrden() : null, viaje.actualizado());
+    }
+
+    private Etapa caminata(Contexto contexto, String titulo, int desde, int hasta) {
+        return new Etapa(titulo, "A pie o esperando en la parada", hora(contexto, desde), hora(contexto, hasta),
+                null, null, null, null, false);
+    }
+
+    private String fuente(ViajeRuta viaje) {
+        return viaje.actualizado() ? ActualizacionesRenfeRepository.FUENTE : viaje.horario().red().getFicha();
+    }
+
+    private LocalDateTime hora(Contexto contexto, int segundos) {
+        return contexto.fecha.atStartOfDay().plusSeconds(segundos);
+    }
+
+    private record Contexto(LocalDate fecha, int desde, int limite, int hasta, boolean directo, UbicacionTransporte origen,
+                            UbicacionTransporte destino, ParadasCercanas redPeatonal, List<ViajeRuta> publicados,
+                            List<ViajeRuta> actualizados, Map<String, ViajeRuta> cambios, List<String> redesSinHorarios) {
+    }
+
+    private record Reanudacion(ParadaRuta parada, int momento, ViajeRuta viaje, PasoGtfs bajada) {
+    }
+}

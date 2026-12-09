@@ -9,7 +9,11 @@
             <h1 th:text="${cita.titulo}"></h1>
             <p class="text-secondary" th:text="|${#temporals.format(cita.inicio, 'dd/MM/yyyy HH:mm')} · ${cita.trayecto.destinoNombre}|"></p>
         </div>
-        <a th:href="@{/agenda}" class="btn btn-outline-secondary">Volver a la agenda</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/rutas(trayecto=${cita.trayecto.id},llegada=${#temporals.format(cita.inicio,'yyyy-MM-dd''T''HH:mm')})}"
+               class="btn btn-outline-primary">Buscar otras combinaciones</a>
+            <a th:href="@{/agenda}" class="btn btn-outline-secondary">Volver a la agenda</a>
+        </div>
     </header>
     <section class="panel plan-resumen mb-4" th:with="opcion=${plan.recomendada}">
         <h2 class="h4" th:text="${opcion.trayecto.nombre}"></h2>

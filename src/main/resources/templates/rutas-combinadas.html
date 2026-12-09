@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Buscar ruta')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4">
+    <header class="encabezado">
+        <h1>Buscar ruta</h1>
+    </header>
+    <form th:action="@{/rutas}" method="get" th:object="${busqueda}" class="panel p-3 p-md-4 mb-4"
+          id="busqueda-ruta" th:data-paradas="@{/rutas/paradas}">
+        <p>Busca una parada por su nombre o elige un punto en el mapa.</p>
+        <div class="row g-3">
+            <div class="col-md-4" th:each="campo : ${ {'origen','destino'} }">
+                <label class="form-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Origen' : 'Destino'}"></label>
+                <input class="form-control" th:field="*{__${campo}__}" th:list="|${campo}-paradas|"
+                       autocomplete="off" maxlength="180" required>
+                <datalist th:id="|${campo}-paradas|"></datalist>
+                <input type="hidden" th:field="*{__${campo}__Lat}">
+                <input type="hidden" th:field="*{__${campo}__Lon}">
+                <div class="text-danger small" th:errors="*{__${campo}__}"></div>
+                <div class="text-danger small" th:errors="*{__${campo}__Lat}"></div>
+                <div class="text-danger small" th:errors="*{__${campo}__Lon}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="llegada">Fecha y hora de llegada</label>
+                <input class="form-control" type="datetime-local" th:field="*{llegada}" required>
+                <div class="text-danger small" th:errors="*{llegada}"></div>
+            </div>
+        </div>
+        <details id="selector-ubicacion" class="mt-3" hidden>
+            <summary>Elegir en el mapa</summary>
+            <div class="d-flex flex-wrap gap-2 my-2" role="group" aria-label="Punto a elegir">
+                <button class="btn btn-sm btn-outline-primary" type="button" data-punto="origen"
+                        aria-pressed="true">Marcar origen</button>
+                <button class="btn btn-sm btn-outline-primary" type="button" data-punto="destino"
+                        aria-pressed="false">Marcar destino</button>
+            </div>
+            <div id="mapa-busqueda" class="mapa-busqueda rounded border" aria-label="Mapa para marcar origen y destino"></div>
+        </details>
+        <input type="hidden" name="calcular" value="true">
+        <button type="submit" class="btn btn-primary mt-3">Buscar combinaciones</button>
+    </form>
+
+    <section th:if="${ruta}" id="resultado-ruta" class="panel p-3 p-md-4" aria-labelledby="titulo-ruta"
+             th:data-directo="${ruta.consultarEnDirecto}">
+        <h2 class="h4" id="titulo-ruta" th:text="${ruta.seguimiento ? 'Siguiente enlace' : 'Itinerario'}"></h2>
+        <p th:if="${ruta.consultarEnDirecto}" class="text-secondary small">
+            Esta página se actualiza cada minuto mientras está abierta. Hay seguimiento en directo para los viajes
+            de Cercanías con actualización publicada.
+        </p>
+        <p th:if="${!ruta.aviso.isBlank()}" class="alert alert-warning" role="status" th:text="${ruta.aviso}"></p>
+        <th:block th:if="${ruta.llegada != null}">
+            <p class="fw-semibold">
+                <span th:text="${ruta.seguimiento ? 'Continuación' : 'Salida recomendada'}"></span>
+                <time th:text="${#temporals.format(ruta.salida,'dd/MM HH:mm')}"></time>
+                <span> · Llegada </span>
+                <time th:text="${#temporals.format(ruta.llegada,'dd/MM HH:mm')}"></time>
+            </p>
+            <p th:unless="${ruta.aTiempo}" class="alert alert-warning">Esta opción llega después de la hora pedida.</p>
+            <ol class="list-group list-group-numbered">
+                <li class="list-group-item" th:each="etapa : ${ruta.etapas}">
+                    <strong th:text="${etapa.accion}"></strong>
+                    <span class="ms-2" th:text="|${#temporals.format(etapa.desde,'HH:mm')} – ${#temporals.format(etapa.hasta,'HH:mm')}|"></span>
+                    <p class="small text-secondary mb-1 ms-3" th:text="${etapa.detalle}"></p>
+                    <a class="small ms-3" th:if="${etapa.enlace != null}" th:href="${etapa.enlace}"
+                       th:text="${etapa.actualizado ? 'Actualización de Renfe' : etapa.fuente}"></a>
+                    <a th:if="${etapa.viaje != null}"
+                       th:href="@{/rutas(calcular=true,origen=${busqueda.origen},origenLat=${busqueda.origenLat},
+                       origenLon=${busqueda.origenLon},destino=${busqueda.destino},destinoLat=${busqueda.destinoLat},
+                       destinoLon=${busqueda.destinoLon},llegada=${#temporals.format(busqueda.llegada,'yyyy-MM-dd''T''HH:mm')},
+                       enViaje=${etapa.viaje},bajar=${etapa.bajar})}"
+                       class="btn btn-sm btn-outline-primary ms-3">Ya estoy en este vehículo</a>
+                </li>
+            </ol>
+            <p class="small text-secondary mt-3 mb-0">Los recorridos a pie se estiman por distancia entre puntos.</p>
+        </th:block>
+        <p th:if="${ruta.llegada == null}">No hay una combinación disponible para estos puntos y esta hora.</p>
+        <p th:unless="${ruta.redesSinHorarios.isEmpty()}" class="small text-secondary mt-3 mb-0"
+           th:text="|Sin horarios disponibles en la ventana consultada para ${#strings.listJoin(ruta.redesSinHorarios, ', ')}.|"></p>
+    </section>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer th:src="@{/js/rutas-combinadas.js}"></script>
+</body>
+</html>

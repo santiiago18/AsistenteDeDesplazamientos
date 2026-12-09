@@ -76,3 +76,6 @@ a { color: var(--verde); }
 .plan-leyenda {
     margin: .75rem 1rem;
 }
+.mapa-busqueda {
+    height: min(390px, 60vh);
+}

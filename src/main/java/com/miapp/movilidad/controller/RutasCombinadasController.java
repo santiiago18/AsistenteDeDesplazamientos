@@ -1,0 +1,80 @@
+package com.miapp.movilidad.controller;
+
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import com.miapp.movilidad.dto.BusquedaRutaFormulario;
+import com.miapp.movilidad.dto.UbicacionTransporte;
+import com.miapp.movilidad.model.Trayecto;
+import com.miapp.movilidad.service.DatoIncorrectoException;
+import com.miapp.movilidad.service.TrayectoService;
+import com.miapp.movilidad.service.impl.RutasCombinadasService;
+import com.miapp.movilidad.service.impl.UbicacionesTransporteService;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+@Controller
+public class RutasCombinadasController {
+    private final RutasCombinadasService rutas;
+    private final UbicacionesTransporteService ubicaciones;
+    private final TrayectoService trayectos;
+    private final Clock reloj;
+
+    public RutasCombinadasController(RutasCombinadasService rutas, UbicacionesTransporteService ubicaciones,
+                                     TrayectoService trayectos, Clock reloj) {
+        this.rutas = rutas;
+        this.ubicaciones = ubicaciones;
+        this.trayectos = trayectos;
+        this.reloj = reloj;
+    }
+
+    @GetMapping("/rutas")
+    public String buscar(@ModelAttribute("busqueda") BusquedaRutaFormulario formulario, BindingResult errores,
+                          @RequestParam(required = false) Long trayecto,
+                          @RequestParam(defaultValue = "false") boolean calcular, Model modelo) {
+        if (trayecto != null && !errores.hasErrors()) {
+            cargarTrayecto(formulario, trayectos.obtener(trayecto));
+            calcular = true;
+        }
+        if (calcular && !errores.hasErrors()) {
+            try {
+                modelo.addAttribute("ruta", rutas.buscar(formulario));
+            } catch (DatoIncorrectoException excepcion) {
+                errores.rejectValue(excepcion.getCampo(), "ruta.dato", excepcion.getMessage());
+            }
+        }
+        if (!calcular && formulario.getLlegada() == null) {
+            formulario.setLlegada(LocalDateTime.now(reloj).plusHours(1).withSecond(0).withNano(0));
+        }
+        return "rutas-combinadas";
+    }
+
+    @GetMapping("/rutas/paradas")
+    @ResponseBody
+    public List<UbicacionTransporte> sugerir(@RequestParam(defaultValue = "") String q) {
+        return ubicaciones.sugerir(q);
+    }
+
+    private void cargarTrayecto(BusquedaRutaFormulario formulario, Trayecto trayecto) {
+        LocalDateTime objetivo;
+
+        formulario.setOrigen(trayecto.getOrigenNombre());
+        formulario.setOrigenLat(trayecto.getOrigenLat());
+        formulario.setOrigenLon(trayecto.getOrigenLon());
+        formulario.setDestino(trayecto.getDestinoNombre());
+        formulario.setDestinoLat(trayecto.getDestinoLat());
+        formulario.setDestinoLon(trayecto.getDestinoLon());
+        if (formulario.getLlegada() == null) {
+            objetivo = LocalDateTime.now(reloj).with(trayecto.getHoraObjetivo());
+            if (objetivo.isBefore(LocalDateTime.now(reloj))) {
+                objetivo = objetivo.plusDays(1);
+            }
+            formulario.setLlegada(objetivo);
+        }
+    }
+}
