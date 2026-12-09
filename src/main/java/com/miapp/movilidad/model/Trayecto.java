@@ -63,6 +63,19 @@ public class Trayecto {
     @OneToMany(mappedBy = "trayecto", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<EjecucionMonitoreo> monitoreos = new ArrayList<>();
 
+    @OneToMany(mappedBy = "trayecto", cascade = CascadeType.REMOVE)
+    private List<ViajeReal> viajesReales = new ArrayList<>();
+
+    @OneToMany(mappedBy = "trayecto", cascade = CascadeType.REMOVE)
+    private List<AvisoTrayecto> avisos = new ArrayList<>();
+
+    @OneToMany(mappedBy = "trayecto", cascade = CascadeType.REMOVE)
+    private List<CitaMovilidad> citas = new ArrayList<>();
+
+    private Integer diasAviso;
+
+    private Integer umbralAviso;
+
     protected Trayecto() {
     }
 
@@ -92,8 +105,12 @@ public class Trayecto {
         this.usuario = usuario;
     }
 
-    public void agregarTramo(LineaTransporte linea, Integer orden, Integer minutosTransbordo) {
-        tramos.add(new TramoTrayecto(this, linea, orden, minutosTransbordo));
+    public TramoTrayecto agregarTramo(LineaTransporte linea, Integer orden, Integer minutosTransbordo) {
+        TramoTrayecto tramo;
+
+        tramo = new TramoTrayecto(this, linea, orden, minutosTransbordo);
+        tramos.add(tramo);
+        return tramo;
     }
 
     public void eliminarTramo(TramoTrayecto tramo) {
@@ -150,5 +167,18 @@ public class Trayecto {
 
     public List<EjecucionMonitoreo> getMonitoreos() {
         return monitoreos;
+    }
+
+    public void configurarAvisos(int diasAviso, int umbralAviso) {
+        this.diasAviso = diasAviso;
+        this.umbralAviso = umbralAviso;
+    }
+
+    public Integer getDiasAviso() {
+        return diasAviso;
+    }
+
+    public Integer getUmbralAviso() {
+        return umbralAviso;
     }
 }

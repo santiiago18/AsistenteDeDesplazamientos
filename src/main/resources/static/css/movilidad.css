@@ -23,3 +23,56 @@ h1 { font-weight: 750; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .btn-primary { --bs-btn-bg: #09675c; --bs-btn-border-color: #09675c; --bs-btn-hover-bg: #07554b; --bs-btn-hover-border-color: #07554b; }
 .btn-outline-primary { --bs-btn-color: #09675c; --bs-btn-border-color: #09675c; --bs-btn-hover-bg: #09675c; --bs-btn-hover-border-color: #09675c; }
 a { color: var(--verde); }
+/* Planificador */
+.plan-resumen {
+    border-left: .35rem solid #176653;
+    background: #edf4ef;
+}
+
+.plan-pasos {
+    list-style: none;
+    padding-left: 1rem;
+}
+
+.plan-pasos li {
+    position: relative;
+    border-left: 2px solid #b7d4cb;
+    padding: 0 0 1rem 1rem;
+}
+
+.plan-pasos li::before {
+    content: "";
+    position: absolute;
+    top: .45rem;
+    left: -.38rem;
+    width: .65rem;
+    height: .65rem;
+    border-radius: 50%;
+    background: #176653;
+}
+
+.plan-pasos li:last-child {
+    padding-bottom: 0;
+}
+
+.plan-hora {
+    display: block;
+    font-variant-numeric: tabular-nums;
+    color: #176653;
+}
+
+#mapa-trayecto {
+    min-height: 20rem;
+    overflow: hidden;
+    border-radius: .75rem;
+    background: #edf4ef;
+}
+
+#mapa-trayecto canvas {
+    display: block;
+    width: 100%;
+}
+
+.plan-leyenda {
+    margin: .75rem 1rem;
+}

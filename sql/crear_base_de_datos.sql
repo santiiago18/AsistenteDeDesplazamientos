@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS trayecto (
     destino_lon DOUBLE NOT NULL,
     hora_objetivo TIME(6) NOT NULL,
     minutos_base INT NOT NULL,
+    dias_aviso INT,
+    umbral_aviso INT,
     usuario_id BIGINT NOT NULL,
     CONSTRAINT fk_trayecto_usuario FOREIGN KEY (usuario_id) REFERENCES usuario(id)
 ) ENGINE=InnoDB;
@@ -42,6 +44,11 @@ CREATE TABLE IF NOT EXISTS tramo_trayecto (
     linea_id BIGINT NOT NULL,
     orden INT NOT NULL,
     minutos_transbordo INT NOT NULL,
+    duracion_minutos INT,
+    salidas VARCHAR(240),
+    parada_nombre VARCHAR(120),
+    parada_lat DOUBLE,
+    parada_lon DOUBLE,
     CONSTRAINT uk_tramo_trayecto_orden UNIQUE (trayecto_id, orden),
     CONSTRAINT fk_tramo_trayecto FOREIGN KEY (trayecto_id) REFERENCES trayecto(id),
     CONSTRAINT fk_tramo_linea FOREIGN KEY (linea_id) REFERENCES linea_transporte(id)
@@ -60,4 +67,36 @@ CREATE TABLE IF NOT EXISTS ejecucion_monitoreo (
     trayecto_id BIGINT NOT NULL,
     INDEX ix_monitoreo_trayecto_fecha (trayecto_id, fecha_hora, id),
     CONSTRAINT fk_monitoreo_trayecto FOREIGN KEY (trayecto_id) REFERENCES trayecto(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS viaje_real (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    trayecto_id BIGINT NOT NULL,
+    salida DATETIME(6) NOT NULL,
+    llegada DATETIME(6),
+    duracion_minutos INT,
+    INDEX idx_viaje_trayecto_salida (trayecto_id, salida),
+    CONSTRAINT fk_viaje_real_trayecto FOREIGN KEY (trayecto_id) REFERENCES trayecto(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS aviso_trayecto (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    trayecto_id BIGINT NOT NULL,
+    fecha_objetivo DATE NOT NULL,
+    actualizado DATETIME(6) NOT NULL,
+    mensaje VARCHAR(400) NOT NULL,
+    leido BIT(1) NOT NULL,
+    resuelto BIT(1) NOT NULL,
+    CONSTRAINT uk_aviso_trayecto_fecha UNIQUE (trayecto_id, fecha_objetivo),
+    CONSTRAINT fk_aviso_trayecto FOREIGN KEY (trayecto_id) REFERENCES trayecto(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS cita_movilidad (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    trayecto_id BIGINT NOT NULL,
+    titulo VARCHAR(120) NOT NULL,
+    inicio DATETIME(6) NOT NULL,
+    resumen VARCHAR(350),
+    INDEX idx_cita_inicio (inicio),
+    CONSTRAINT fk_cita_trayecto FOREIGN KEY (trayecto_id) REFERENCES trayecto(id)
 ) ENGINE=InnoDB;

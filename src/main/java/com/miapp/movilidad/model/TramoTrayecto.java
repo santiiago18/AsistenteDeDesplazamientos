@@ -34,6 +34,48 @@ public class TramoTrayecto {
     @Column(nullable = false)
     private Integer minutosTransbordo;
 
+    private Integer duracionMinutos;
+
+    @Column(length = 240)
+    private String salidas;
+
+    @Column(length = 120)
+    private String paradaNombre;
+
+    private Double paradaLat;
+
+    private Double paradaLon;
+
+    public void configurarPlan(Integer duracionMinutos, String salidas, String paradaNombre,
+                                Double paradaLat, Double paradaLon) {
+        this.duracionMinutos = duracionMinutos;
+        this.salidas = salidas;
+        this.paradaNombre = paradaNombre;
+        this.paradaLat = paradaLat;
+        this.paradaLon = paradaLon;
+    }
+
+    public Integer getDuracionMinutos() {
+        return duracionMinutos;
+    }
+
+    public String getSalidas() {
+        return salidas;
+    }
+
+    public String getParadaNombre() {
+        return paradaNombre;
+    }
+
+    public Double getParadaLat() {
+        return paradaLat;
+    }
+
+    public Double getParadaLon() {
+        return paradaLon;
+    }
+
+
     protected TramoTrayecto() {
     }
 

@@ -77,15 +77,40 @@ public class TrayectoServiceImpl implements TrayectoService {
         Trayecto trayecto;
         LineaTransporte linea;
         TramoTrayecto tramo;
+        String salidas;
 
         trayecto = buscarParaEditar(trayectoId);
         validarTramo(trayectoId, tramoId, formulario);
+        validarPlanTramo(formulario);
+        salidas = HorarioTramo.normalizar(formulario.getSalidas());
         linea = lineas.obtener(formulario.getLineaId());
         if (tramoId == null) {
-            trayecto.agregarTramo(linea, formulario.getOrden(), formulario.getMinutosTransbordo());
+            tramo = trayecto.agregarTramo(linea, formulario.getOrden(), formulario.getMinutosTransbordo());
         } else {
             tramo = buscarTramo(trayectoId, tramoId);
             tramo.actualizar(linea, formulario.getOrden(), formulario.getMinutosTransbordo());
+        }
+        tramo.configurarPlan(formulario.getDuracionMinutos(), salidas, formulario.getParadaNombre(),
+                formulario.getParadaLat(), formulario.getParadaLon());
+    }
+
+    private void validarPlanTramo(TramoFormulario formulario) {
+        String nombre;
+        boolean hayParada;
+
+        if (formulario.getDuracionMinutos() != null) {
+            ValidacionDatos.comprobarRango("duracionMinutos", formulario.getDuracionMinutos(), 1, 1440);
+        }
+        nombre = formulario.getParadaNombre();
+        hayParada = (nombre != null && !nombre.isBlank())
+                || formulario.getParadaLat() != null || formulario.getParadaLon() != null;
+        if (hayParada) {
+            nombre = ValidacionDatos.textoObligatorio("paradaNombre", nombre, 120);
+            ValidacionDatos.comprobarRango("paradaLat", formulario.getParadaLat(), -85, 85);
+            ValidacionDatos.comprobarRango("paradaLon", formulario.getParadaLon(), -180, 180);
+            formulario.setParadaNombre(nombre);
+        } else {
+            formulario.setParadaNombre(null);
         }
     }
 

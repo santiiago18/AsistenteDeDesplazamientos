@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Agenda')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <h1 class="mb-4">Agenda de desplazamientos</h1>
+    <div class="row g-4">
+        <section class="col-12 col-lg-5">
+            <form class="panel" method="post" th:action="@{/agenda}" th:object="${citaFormulario}">
+                <h2 class="h4">Añadir cita</h2>
+                <label class="form-label mt-2" for="titulo">Nombre de la cita</label>
+                <input class="form-control" th:field="*{titulo}" maxlength="120" placeholder="Clase, turno o cita" required>
+                <p class="text-danger" th:errors="*{titulo}"></p>
+                <label class="form-label mt-2" for="inicio">Fecha y hora de llegada</label>
+                <input class="form-control" type="datetime-local" th:field="*{inicio}" required>
+                <p class="text-danger" th:errors="*{inicio}"></p>
+                <label class="form-label mt-2" for="trayectoId">Trayecto al lugar de la cita</label>
+                <select class="form-select" th:field="*{trayectoId}" required>
+                    <option value="">Selecciona un trayecto</option>
+                    <option th:each="trayecto : ${trayectos}" th:value="${trayecto.id}"
+                            th:text="|${trayecto.nombre} · ${trayecto.usuario.nombre}|"></option>
+                </select>
+                <p class="text-danger" th:errors="*{trayectoId}"></p>
+                <a class="d-block mt-2" th:if="${#lists.isEmpty(trayectos)}" th:href="@{/trayectos/nuevo}">Crear un trayecto</a>
+                <button class="btn btn-primary mt-3" type="submit"
+                        th:disabled="${#lists.isEmpty(trayectos)}">Guardar y calcular salida</button>
+            </form>
+        </section>
+        <section class="col-12 col-lg-7">
+            <div class="panel">
+                <h2 class="h4">Próximas citas</h2>
+                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(citas)}">Todavía no hay citas.</p>
+                <article class="registro" th:each="cita : ${citas}">
+                    <div>
+                        <a class="fw-semibold" th:href="@{/agenda/{id}(id=${cita.id})}" th:text="${cita.titulo}"></a>
+                        <div class="text-secondary small"
+                             th:text="|${#temporals.format(cita.inicio, 'dd/MM HH:mm')} · ${cita.trayecto.destinoNombre}|"></div>
+                        <p class="mb-0 mt-1" th:if="${cita.resumen != null}" th:text="${cita.resumen}"></p>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

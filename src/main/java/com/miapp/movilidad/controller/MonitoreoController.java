@@ -1,6 +1,7 @@
 package com.miapp.movilidad.controller;
 
 import com.miapp.movilidad.service.MonitoreoService;
+import com.miapp.movilidad.service.AvisoTrayectoService;
 import com.miapp.movilidad.service.TrayectoService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,15 +14,18 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class MonitoreoController {
     private final MonitoreoService monitoreo;
     private final TrayectoService trayectos;
+    private final AvisoTrayectoService avisos;
 
-    public MonitoreoController(MonitoreoService monitoreo, TrayectoService trayectos) {
+    public MonitoreoController(MonitoreoService monitoreo, TrayectoService trayectos, AvisoTrayectoService avisos) {
         this.monitoreo = monitoreo;
         this.trayectos = trayectos;
+        this.avisos = avisos;
     }
 
     @GetMapping({"/", "/trayectos"})
     public String listar(Model modelo) {
         modelo.addAttribute("estados", monitoreo.listarEstados());
+        modelo.addAttribute("avisosPendientes", avisos.pendientes());
         return "trayectos";
     }
 

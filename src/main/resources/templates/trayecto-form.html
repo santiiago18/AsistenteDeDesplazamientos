@@ -73,6 +73,7 @@
     </form>
     <section class="panel mb-4" id="tramos" th:if="${trayecto != null}">
         <h2 class="h4">Tramos de transporte</h2>
+        <p class="text-secondary">El planificador consulta horarios oficiales. Si hay transbordos, añade las coordenadas de las paradas intermedias.</p>
         <p class="text-secondary" th:if="${#lists.isEmpty(trayecto.tramos)}">Este trayecto todavía no tiene tramos.</p>
         <div class="border-bottom py-3" th:each="tramo : ${trayecto.tramos}">
             <form class="row g-2 align-items-end" method="post"
@@ -114,6 +115,30 @@
                 <label class="form-label" th:for="|minutos-${clave}|">Transbordo (min)</label>
                 <input class="form-control" type="number" name="minutosTransbordo" th:id="|minutos-${clave}|"
                        th:value="${tramo == null ? 0 : tramo.minutosTransbordo}" min="0" max="1440" required>
+            </div>
+            <div class="col-12">
+                <details>
+                    <summary>Parada de embarque</summary>
+                    <div class="row g-2 mt-1">
+                        <input type="hidden" name="salidas" th:value="${tramo?.salidas}">
+                        <input type="hidden" name="duracionMinutos" th:value="${tramo?.duracionMinutos}">
+                        <div class="col-12 col-md-4">
+                            <label class="form-label" th:for="|parada-${clave}|">Nombre de la parada</label>
+                            <input class="form-control" type="text" name="paradaNombre" th:id="|parada-${clave}|"
+                                   th:value="${tramo?.paradaNombre}" maxlength="120">
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" th:for="|lat-${clave}|">Latitud de parada</label>
+                            <input class="form-control" type="number" step="any" name="paradaLat" th:id="|lat-${clave}|"
+                                   th:value="${tramo?.paradaLat}" min="-85" max="85">
+                        </div>
+                        <div class="col-6 col-md-4">
+                            <label class="form-label" th:for="|lon-${clave}|">Longitud de parada</label>
+                            <input class="form-control" type="number" step="any" name="paradaLon" th:id="|lon-${clave}|"
+                                   th:value="${tramo?.paradaLon}" min="-180" max="180">
+                        </div>
+                    </div>
+                </details>
             </div>
         </th:block>
     </template>

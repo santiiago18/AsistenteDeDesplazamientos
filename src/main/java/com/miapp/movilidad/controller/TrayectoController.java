@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -31,8 +32,18 @@ public class TrayectoController {
     }
 
     @GetMapping("/nuevo")
-    public String nuevo(Model modelo) {
-        modelo.addAttribute("formulario", new TrayectoFormulario());
+    public String nuevo(@RequestParam(required = false) Long alternativaDe, Model modelo) {
+        TrayectoFormulario formulario;
+        Trayecto principal;
+
+        formulario = new TrayectoFormulario();
+        if (alternativaDe != null) {
+            principal = trayectos.obtener(alternativaDe);
+            formulario = crearFormulario(principal);
+            formulario.setId(null);
+            formulario.setNombre("");
+        }
+        modelo.addAttribute("formulario", formulario);
         return prepararVista(modelo, null);
     }
 
@@ -110,7 +121,7 @@ public class TrayectoController {
     private String guardarTramo(Long id, Long tramoId, TramoFormulario formulario,
                                 BindingResult errores, RedirectAttributes redireccion) {
         if (errores.hasErrors()) {
-            redireccion.addFlashAttribute("error", "Comprueba los valores de la línea, el orden y el transbordo.");
+            redireccion.addFlashAttribute("error", "Comprueba los valores de la línea, los tiempos y la parada.");
         } else {
             try {
                 trayectos.guardarTramo(id, tramoId, formulario);

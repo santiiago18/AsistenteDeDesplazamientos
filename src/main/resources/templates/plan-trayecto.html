@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Planificar salida')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado">
+        <div>
+            <h1 th:text="${principal.nombre}">Planificar salida</h1>
+            <p class="text-secondary mb-0"
+               th:text="|Llegada objetivo · ${#temporals.format(plan.objetivo, 'dd/MM · HH:mm')}|"></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/agenda(trayecto=${principal.id})}" class="btn btn-outline-primary">Añadir cita</a>
+            <a th:href="@{/trayectos}" class="btn btn-outline-secondary">Mis trayectos</a>
+        </div>
+    </header>
+    <section class="alert alert-warning" th:unless="${#lists.isEmpty(avisosRenfe)}">
+        <h2 class="h5">Avisos de Cercanías de la ruta habitual</h2>
+        <ul><li th:each="aviso : ${avisosRenfe}" th:text="${aviso}"></li></ul>
+        <a href="https://data.renfe.com/dataset/incidencias-avisos" target="_blank" rel="noopener noreferrer">Fuente · Renfe</a>
+    </section>
+
+    <section class="panel plan-resumen mb-4" aria-labelledby="plan-recomendado" th:with="opcion=${plan.recomendada}">
+        <span class="badge text-bg-warning mb-2" th:if="${simulacion}">Simulación</span>
+        <h2 class="h4" id="plan-recomendado" th:text="${opcion.trayecto.nombre}">Ruta recomendada</h2>
+        <p th:text="${plan.motivo}"></p>
+        <p class="fs-4 fw-semibold mb-1" th:if="${opcion.aTiempo and opcion.salidaLimite != null}"
+           th:text="|Sal antes del ${#temporals.format(opcion.salidaLimite, 'dd/MM')} a las ${#temporals.format(opcion.salidaLimite, 'HH:mm')}|"></p>
+        <p class="mb-1" th:if="${!opcion.aTiempo and opcion.llegadaSiSales != null}"
+           th:text="|Si sales a la hora consultada, llegarías el ${#temporals.format(opcion.llegadaSiSales, 'dd/MM')} a las ${#temporals.format(opcion.llegadaSiSales, 'HH:mm')}.|"></p>
+        <p class="mb-0" id="cuenta-atras" th:if="${vencimiento != null}" th:attr="data-vencimiento=${vencimiento}"></p>
+        <p class="small text-secondary mb-0 mt-2"
+           th:text="|Cálculo para el ${#temporals.format(plan.consulta, 'dd/MM')} a las ${#temporals.format(plan.consulta, 'HH:mm')}. Los horarios se consultan en los datos publicados por el operador.|"></p>
+    </section>
+
+    <form class="panel mb-4" method="get" th:action="@{/trayectos/{id}/plan(id=${principal.id})}" th:object="${consulta}">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md">
+                <label class="form-label" for="fecha">Día del viaje</label>
+                <input type="date" class="form-control" th:field="*{fecha}" th:min="${hoy}" th:max="${limiteFecha}">
+                <div class="text-danger" th:errors="*{fecha}"></div>
+            </div>
+            <div class="col-12 col-md">
+                <label class="form-label" for="horaPrueba">Hora de salida simulada</label>
+                <input type="time" class="form-control" th:field="*{horaPrueba}">
+                <div class="text-danger" th:errors="*{horaPrueba}"></div>
+            </div>
+            <div class="col-12 col-md">
+                <label class="form-label" for="retrasoSimulado">Retraso simulado de la ruta habitual (min)</label>
+                <input type="number" class="form-control" min="0" max="180" th:field="*{retrasoSimulado}">
+                <div class="text-danger" th:errors="*{retrasoSimulado}"></div>
+            </div>
+            <div class="col-12 col-md-auto d-flex gap-2">
+                <button class="btn btn-primary" type="submit">Recalcular</button>
+                <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/plan(id=${principal.id})}">Volver a ahora</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-4 mb-4">
+        <section class="col-12 col-lg-7" aria-labelledby="titulo-mapa">
+            <div class="panel h-100">
+                <h2 class="h4" id="titulo-mapa">Mapa del recorrido</h2>
+                <p class="small text-secondary">Esquema entre las coordenadas del origen, las paradas y el destino.</p>
+                <label for="ruta-mapa" class="form-label">Recorrido visible</label>
+                <select id="ruta-mapa" class="form-select mb-3">
+                    <option th:each="opcion : ${plan.opciones}" th:value="${opcion.trayecto.id}"
+                            th:selected="${opcion.trayecto.id == plan.recomendada.trayecto.id}"
+                            th:text="${opcion.trayecto.nombre}"></option>
+                </select>
+                <div id="mapa-trayecto" aria-label="Mapa del trayecto"></div>
+                <p class="small text-secondary mt-2 mb-0" id="estado-mapa" hidden></p>
+                <div hidden>
+                    <ul th:each="opcion : ${plan.opciones}" th:with="ruta=${opcion.trayecto}"
+                        th:attr="data-ruta=${ruta.id}">
+                        <li th:attr="data-lat=${ruta.origenLat},data-lon=${ruta.origenLon}"
+                            th:text="${ruta.origenNombre}"></li>
+                        <li th:each="tramo : ${ruta.tramos}" th:if="${tramo.paradaLat != null}"
+                            th:attr="data-lat=${tramo.paradaLat},data-lon=${tramo.paradaLon}"
+                            th:text="${tramo.paradaNombre}"></li>
+                        <li th:attr="data-lat=${ruta.destinoLat},data-lon=${ruta.destinoLon}"
+                            th:text="${ruta.destinoNombre}"></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="col-12 col-lg-5" aria-labelledby="titulo-itinerario">
+            <div class="panel h-100">
+                <h2 class="h4" id="titulo-itinerario">Itinerario recomendado</h2>
+                <ol class="plan-pasos mb-0">
+                    <li th:each="paso : ${plan.recomendada.pasos}">
+                        <time class="plan-hora" th:if="${paso.hora != null}"
+                              th:text="${#temporals.format(paso.hora, 'dd/MM HH:mm')}"></time>
+                        <strong th:text="${paso.titulo}"></strong>
+                        <div class="small text-secondary" th:text="${paso.detalle}"></div>
+                        <a class="small" th:if="${paso.urlFuente != null}" th:href="${paso.urlFuente}"
+                           th:text="${paso.fuente}" target="_blank" rel="noopener noreferrer"></a>
+                    </li>
+                </ol>
+            </div>
+        </section>
+    </div>
+
+    <section class="panel mb-4" aria-labelledby="titulo-opciones">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+            <h2 class="h4 mb-0" id="titulo-opciones">Comparar rutas</h2>
+            <a class="btn btn-outline-primary btn-sm"
+               th:href="@{/trayectos/nuevo(alternativaDe=${principal.id})}">Añadir alternativa</a>
+        </div>
+        <p class="text-secondary" th:if="${plan.opciones.size() == 1}">
+            Guarda otro trayecto para el mismo usuario, con origen y destino cercanos, para que aparezca aquí.
+        </p>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Ruta</th><th>Salida límite</th><th>Llegada si sales a la hora consultada</th><th>Estimación</th></tr></thead>
+                <tbody>
+                    <tr th:each="opcion : ${plan.opciones}">
+                        <th scope="row">
+                            <span th:text="${opcion.trayecto.nombre}"></span>
+                            <span class="badge text-bg-success" th:if="${opcion == plan.recomendada}">Recomendada</span>
+                            <span class="badge text-bg-light" th:if="${opcion.trayecto.id == principal.id}">Habitual</span>
+                            <a class="d-block small" th:href="@{/trayectos/editar/{id}(id=${opcion.trayecto.id})}">Editar paradas del trayecto</a>
+                            <a class="d-block small" th:href="@{/transporte}">Consultar datos de transporte</a>
+                        </th>
+                        <td th:text="${opcion.salidaLimite == null ? 'Sin salida compatible' : #temporals.format(opcion.salidaLimite, 'dd/MM HH:mm')}"></td>
+                        <td th:text="${opcion.llegadaSiSales == null ? 'Sin salida disponible' : #temporals.format(opcion.llegadaSiSales, 'dd/MM HH:mm')}"></td>
+                        <td class="small">
+                            <span th:if="${simulacion and opcion.trayecto.id == principal.id and opcion.margenCondiciones > 0}"
+                                  th:text="|+ ${opcion.margenCondiciones} min simulados|"></span>
+                            <span th:if="${!simulacion and opcion.datosRecientes}"
+                                  th:text="|+ ${opcion.margenCondiciones} min por condiciones recientes|"></span>
+                            <span th:if="${!simulacion and !opcion.datosRecientes}">Sin datos recientes de tráfico o lluvia</span>
+                            <div th:if="${opcion.aprendizaje.mediana != null}"
+                                 th:text="|Mediana real de ${opcion.aprendizaje.mediana} min · ${opcion.aprendizaje.muestras} viajes comparables|"></div>
+                            <div th:if="${opcion.aprendizaje.percentil80 != null}"
+                                 th:text="|Al menos el 80 % de los viajes de la muestra duró ${opcion.aprendizaje.percentil80} min o menos.|"></div>
+                            <div th:if="${opcion.aprendizaje.percentil80 == null}">Fiabilidad pendiente · hacen falta 5 viajes comparables.</div>
+                            <div th:if="${opcion.margenAprendido > 0}"
+                                 th:text="|+ ${opcion.margenAprendido} min por tu historial|"></div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="row g-4">
+        <section class="col-12 col-lg-6" id="viajes" aria-labelledby="titulo-viajes">
+            <div class="panel h-100">
+                <h2 class="h4" id="titulo-viajes">Viajes reales</h2>
+                <p class="text-secondary">La recomendación usa al menos 3 viajes del mismo día de la semana y con una salida en una franja parecida.</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    <form th:if="${viajeEnCurso == null}" method="post" th:action="@{/trayectos/{id}/viajes/iniciar(id=${principal.id})}">
+                        <button class="btn btn-primary" type="submit">He salido</button>
+                    </form>
+                    <form th:if="${viajeEnCurso != null}" method="post" th:action="@{/trayectos/{id}/viajes/finalizar(id=${principal.id})}">
+                        <button class="btn btn-primary" type="submit">He llegado</button>
+                    </form>
+                    <form th:if="${viajeEnCurso != null}" method="post" th:action="@{/trayectos/{id}/viajes/cancelar(id=${principal.id})}">
+                        <button class="btn btn-outline-secondary" type="submit">Cancelar registro</button>
+                    </form>
+                </div>
+                <p th:if="${viajeEnCurso != null}"
+                   th:text="|Salida registrada el ${#temporals.format(viajeEnCurso.salida.atZone(zona), 'dd/MM HH:mm')}.|"></p>
+                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(viajesReales)}">Aún no hay viajes completados.</p>
+                <ul class="mb-0" th:unless="${#lists.isEmpty(viajesReales)}">
+                    <li th:each="viaje : ${viajesReales}"
+                        th:text="|${#temporals.format(viaje.salida.atZone(zona), 'dd/MM HH:mm')} · ${viaje.duracionMinutos} min|"></li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="col-12 col-lg-6" id="avisos" aria-labelledby="titulo-preferencias">
+            <form class="panel h-100" method="post" th:action="@{/trayectos/{id}/avisos(id=${principal.id})}">
+                <h2 class="h4" id="titulo-preferencias">Avisos en la aplicación</h2>
+                <p class="text-secondary">Recibe un aviso en Mis trayectos si tienes que adelantar la salida o cambiar de ruta.</p>
+                <fieldset class="mb-3">
+                    <legend class="form-label">Días en los que haces este trayecto</legend>
+                    <div class="d-flex flex-wrap gap-3">
+                        <label class="form-check" th:each="dia,indice : ${diasSemana}">
+                            <input type="checkbox" class="form-check-input" name="dias" th:value="${indice.count}"
+                                   th:checked="${diasProgramados.contains(indice.count)}">
+                            <span class="form-check-label" th:text="${dia}"></span>
+                        </label>
+                    </div>
+                </fieldset>
+                <label class="form-label" for="umbral">Avisar si hay que salir al menos estos minutos antes</label>
+                <input class="form-control mb-3" id="umbral" type="number" name="umbral" min="5" max="120" required
+                       th:value="${principal.umbralAviso == null ? 10 : principal.umbralAviso}">
+                <button class="btn btn-primary" type="submit">Guardar avisos</button>
+            </form>
+        </section>
+    </div>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer th:src="@{/js/plan-trayecto.js}"></script>
+</body>
+</html>

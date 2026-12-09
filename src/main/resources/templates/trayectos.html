@@ -12,6 +12,20 @@
         </div>
         <a th:href="@{/trayectos/nuevo}" class="btn btn-primary">Nuevo trayecto</a>
     </header>
+    <section class="panel mb-4" th:unless="${#lists.isEmpty(avisosPendientes)}" aria-labelledby="titulo-avisos">
+        <h2 class="h4" id="titulo-avisos">Avisos de salida</h2>
+        <article class="registro d-flex flex-wrap justify-content-between gap-2"
+                 th:each="aviso : ${avisosPendientes}">
+            <div>
+                <a class="fw-semibold" th:href="@{/trayectos/{id}/plan(id=${aviso.trayecto.id})}"
+                   th:text="${aviso.trayecto.nombre}"></a>
+                <p class="mb-1" th:text="${aviso.mensaje}"></p>
+            </div>
+            <form method="post" th:action="@{/avisos/{id}/leido(id=${aviso.id})}">
+                <button class="btn btn-outline-secondary btn-sm" type="submit">Marcar como leído</button>
+            </form>
+        </article>
+    </section>
     <p class="panel text-secondary" th:if="${#lists.isEmpty(estados)}">Todavía no hay trayectos guardados.</p>
     <div class="row g-4" th:unless="${#lists.isEmpty(estados)}">
         <div class="col-12 col-lg-6" th:each="estado : ${estados}"
@@ -42,8 +56,9 @@
                     <small class="text-secondary" th:text="|Último análisis · ${#temporals.format(analisis.fechaHora, 'dd/MM/yyyy HH:mm')}|"></small>
                 </div>
                 <div class="d-flex gap-2 flex-wrap align-items-center mt-auto pt-2">
+                    <a class="btn btn-primary" th:href="@{/trayectos/{id}/plan(id=${trayecto.id})}">Planificar salida</a>
                     <form th:action="@{/trayectos/{id}/analizar(id=${trayecto.id})}" method="post">
-                        <button class="btn btn-primary" type="submit">Analizar ahora</button>
+                        <button class="btn btn-outline-primary" type="submit">Analizar ahora</button>
                     </form>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/historial(id=${trayecto.id})}">Historial</a>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/editar/{id}(id=${trayecto.id})}">Editar</a>
