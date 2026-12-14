@@ -14,6 +14,11 @@ class BuscadorConexiones {
 
     Solucion buscar(List<ViajeRuta> viajes, ParadasCercanas paradas, List<ParadasCercanas.Cercana> origen,
                     List<ParadasCercanas.Cercana> destino, int momento, boolean haciaAtras) {
+        return buscar(viajes, paradas, origen, destino, momento, MAX_VEHICULOS, haciaAtras);
+    }
+
+    Solucion buscar(List<ViajeRuta> viajes, ParadasCercanas paradas, List<ParadasCercanas.Cercana> origen,
+                    List<ParadasCercanas.Cercana> destino, int momento, int maxVehiculos, boolean haciaAtras) {
         Map<ParadaRuta, Etiqueta> accesos;
         Map<ParadaRuta, Etiqueta> llegadas;
         Etiqueta mejor;
@@ -23,7 +28,7 @@ class BuscadorConexiones {
         signo = haciaAtras ? -1 : 1;
         accesos = prepararAccesos(haciaAtras ? destino : origen, signo * momento);
         mejor = null;
-        for (ronda = 0; ronda < MAX_VEHICULOS && !accesos.isEmpty(); ronda++) {
+        for (ronda = 0; ronda < Math.min(MAX_VEHICULOS, Math.max(1, maxVehiculos)) && !accesos.isEmpty(); ronda++) {
             llegadas = recorrerRed(viajes, accesos, signo);
             mejor = mejorDestino(mejor, llegadas, haciaAtras ? origen : destino);
             if (ronda < MAX_VEHICULOS - 1) {

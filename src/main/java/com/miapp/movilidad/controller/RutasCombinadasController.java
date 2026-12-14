@@ -44,6 +44,9 @@ public class RutasCombinadasController {
             cargarTrayecto(formulario, trayectos.obtener(trayecto));
             calcular = true;
         }
+        // "Salir ahora" is submitted as a field on the form, while the other
+        // submit button requests calcular=true. Treat both as route searches.
+        calcular = calcular || formulario.isSalirAhora();
         if (calcular && !errores.hasErrors()) {
             try {
                 modelo.addAttribute("ruta", rutas.buscar(formulario));

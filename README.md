@@ -45,7 +45,7 @@ En **Buscar ruta** escribe un lugar, una localidad o una dirección y elige una 
 
 Las búsquedas geográficas usan CartoCiudad (IGN) y referencias locales. La UAX de Villanueva está referenciada por su [campus oficial](https://www.uax.com/campus-y-residencias/campus-villanueva-de-la-canada) y el centro de Sevilla la Nueva por [PARES](https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/75055/imprimir).
 
-En las consultas próximas a la hora del viaje la página se actualiza cada minuto y aplica los cambios de Renfe que coincidan con un viaje del GTFS. **Ya estoy en este vehículo** fija la parada de bajada prevista y calcula el resto desde allí. Si la actualización invalida un enlace, vuelve a buscarlo. Para los operadores sin tiempos en directo se usan sus horarios o frecuencias publicadas.
+En las consultas próximas a la hora del viaje la página se actualiza cada minuto y aplica los cambios de Renfe que coincidan con un viaje del GTFS. **Ya estoy en este vehículo** fija la parada de bajada prevista y calcula el resto desde allí. Si la actualización invalida un enlace, vuelve a buscarlo. Para los operadores sin tiempos en directo se usan sus horarios o frecuencias publicadas. El buscador compara alternativas de hasta cuatro vehículos y permite ordenarlas por duración, transbordos o distancia a pie. El mapa muestra el trazado esquemático entre las paradas de cada alternativa.
 
 El GTFS de Metro incluye frecuencias orientativas, pero su calendario publicado puede caducar antes de que se publique una nueva versión. Para fechas posteriores, el planificador aplica el patrón semanal de esas frecuencias y muestra un aviso; comprueba los avisos oficiales, especialmente en festivos y durante obras.
 
@@ -59,4 +59,4 @@ El GTFS de Metro incluye frecuencias orientativas, pero su calendario publicado 
 
 La aplicación consulta los próximos 14 días cada 15 minutos mientras está en marcha. Usa la ubicación de los eventos con hora para preparar el próximo viaje. Cuando el lugar es ambiguo, se puede seleccionar el destino en el buscador. El vínculo de cada navegador, las credenciales de sincronización y los datos del calendario se gestionan localmente con la base de datos. El secreto de cliente se configura fuera de Git.
 
-Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y OpenStreetMap y puede mostrar un esquema local si la cartografía no carga.
+Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y teselas de OpenStreetMap sin clave de API, con selector entre el mapa de calles y el estilo Humanitario. Las líneas de Metro se dibujan con sus colores identificativos.

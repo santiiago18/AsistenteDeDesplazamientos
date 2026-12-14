@@ -3,15 +3,21 @@ package com.miapp.movilidad.service.impl;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.miapp.movilidad.dto.BusquedaRutaFormulario;
 import com.miapp.movilidad.dto.RutaCombinada;
 import com.miapp.movilidad.dto.RutaCombinada.Etapa;
+import com.miapp.movilidad.dto.RutaCombinada.Opcion;
+import com.miapp.movilidad.dto.RutaCombinada.Coordenada;
 import com.miapp.movilidad.dto.UbicacionTransporte;
 import com.miapp.movilidad.repository.gtfs.ActualizacionesRenfeRepository;
 import com.miapp.movilidad.repository.gtfs.DatosRed;
@@ -45,22 +51,22 @@ public class RutasCombinadasService {
 
     public RutaCombinada buscar(BusquedaRutaFormulario formulario) {
         Contexto contexto;
+        List<BuscadorConexiones.Solucion> soluciones;
         BuscadorConexiones.Solucion publicado;
-        BuscadorConexiones.Solucion solucion;
         String aviso;
 
         contexto = crearContexto(formulario);
         if (formulario.getEnViaje() != null && !formulario.getEnViaje().isBlank()) {
             return seguir(formulario.getEnViaje(), formulario.getBajar(), contexto);
         }
-        publicado = resolver(contexto.publicados, contexto);
-        solucion = publicado;
+        soluciones = resolverOpciones(contexto.publicados, contexto);
+        publicado = soluciones.isEmpty() ? null : soluciones.get(0);
         aviso = "";
         if (!contexto.cambios.isEmpty()) {
             aviso = detectarRiesgo(publicado, contexto.cambios);
-            solucion = resolver(contexto.actualizados, contexto);
+            soluciones = resolverOpciones(contexto.actualizados, contexto);
         }
-        return presentar(contexto, solucion, null, aviso);
+        return presentar(contexto, soluciones, null, aviso);
     }
 
     private Contexto crearContexto(BusquedaRutaFormulario formulario) {
@@ -175,7 +181,37 @@ public class RutasCombinadasService {
         }
     }
 
-    private BuscadorConexiones.Solucion resolver(List<ViajeRuta> viajes, Contexto contexto) {
+    private List<BuscadorConexiones.Solucion> resolverOpciones(List<ViajeRuta> viajes, Contexto contexto) {
+        List<BuscadorConexiones.Solucion> soluciones;
+        Set<String> claves;
+        BuscadorConexiones.Solucion solucion;
+        int maxVehiculos;
+
+        soluciones = new ArrayList<>();
+        claves = new HashSet<>();
+        for (maxVehiculos = 1; maxVehiculos <= 4; maxVehiculos++) {
+            solucion = resolver(viajes, contexto, maxVehiculos);
+            if (solucion != null && claves.add(clave(solucion))) {
+                soluciones.add(solucion);
+            }
+        }
+        soluciones.sort(Comparator.comparingInt((BuscadorConexiones.Solucion candidato) -> duracionSegundos(contexto, candidato))
+                .thenComparingInt(candidato -> candidato.tramos().size()));
+        return List.copyOf(soluciones);
+    }
+
+    private String clave(BuscadorConexiones.Solucion solucion) {
+        StringBuilder clave;
+
+        clave = new StringBuilder();
+        for (BuscadorConexiones.Tramo tramo : solucion.tramos()) {
+            clave.append(tramo.viaje().horario().clave()).append(':')
+                    .append(tramo.subir().getOrden()).append('-').append(tramo.bajar().getOrden()).append('|');
+        }
+        return clave.toString();
+    }
+
+    private BuscadorConexiones.Solucion resolver(List<ViajeRuta> viajes, Contexto contexto, int maxVehiculos) {
         BuscadorConexiones.Solucion solucion;
         List<ParadasCercanas.Cercana> origen;
         List<ParadasCercanas.Cercana> destino;
@@ -183,14 +219,28 @@ public class RutasCombinadasService {
         origen = accesos(contexto.redPeatonal, contexto.origen);
         destino = accesos(contexto.redPeatonal, contexto.destino);
         solucion = contexto.salidaInmediata ? null
-                : buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.limite, true);
+                : buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.limite, maxVehiculos, true);
         if (solucion == null || solucion.momento() < contexto.desde) {
-            solucion = buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.desde, false);
+            solucion = buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.desde,
+                    maxVehiculos, false);
             if (solucion != null && solucion.momento() > contexto.hasta) {
                 solucion = null;
             }
         }
         return solucion;
+    }
+
+    private int duracionSegundos(Contexto contexto, BuscadorConexiones.Solucion solucion) {
+        BuscadorConexiones.Tramo primero;
+        BuscadorConexiones.Tramo ultimo;
+
+        if (solucion.tramos().isEmpty()) {
+            return 0;
+        }
+        primero = solucion.tramos().get(0);
+        ultimo = solucion.tramos().get(solucion.tramos().size() - 1);
+        return Math.max(0, ultimo.llegada() + caminar(contexto.destino, ultimo.destino())
+                - primero.limiteEmbarque() + caminar(contexto.origen, primero.origen()));
     }
 
     private List<ParadasCercanas.Cercana> accesos(ParadasCercanas redPeatonal, UbicacionTransporte punto) {
@@ -209,7 +259,7 @@ public class RutasCombinadasService {
         viaje = buscarViaje(id, contexto);
         bajada = buscarBajada(viaje, orden);
         if (viaje == null || bajada == null || viaje.cancelado() || !viaje.permiteBajar(bajada)) {
-            return presentar(contexto, null, null,
+            return presentar(contexto, List.of(), null,
                     "El vehículo o la parada seleccionada ya no está disponible. Indica dónde estás para recalcular.");
         }
         parada = viaje.paradas().get(bajada.getParadaId());
@@ -217,7 +267,7 @@ public class RutasCombinadasService {
         reanudacion = new Reanudacion(parada, disponible, viaje, bajada);
         solucion = continuarDesde(reanudacion, contexto, contexto.actualizados);
         aviso = avisoSeguimiento(reanudacion, contexto);
-        return presentar(contexto, solucion, reanudacion, aviso);
+        return presentar(contexto, solucion == null ? List.of() : List.of(solucion), reanudacion, aviso);
     }
 
     private ViajeRuta buscarViaje(String id, Contexto contexto) {
@@ -326,26 +376,80 @@ public class RutasCombinadasService {
         return llegada + ParadasCercanas.segundosAPie(metros) + ParadasCercanas.MARGEN_TRANSBORDO > salida;
     }
 
-    private RutaCombinada presentar(Contexto contexto, BuscadorConexiones.Solucion solucion,
+    private RutaCombinada presentar(Contexto contexto, List<BuscadorConexiones.Solucion> soluciones,
                                     Reanudacion reanudacion, String aviso) {
-        List<Etapa> etapas;
-        int salida;
-        int llegada;
+        List<Opcion> opciones;
+        Opcion recomendada;
 
         if (contexto.calendarioMetroExtrapolado) {
             String avisoMetro = "El calendario GTFS de Metro está vencido; se usan sus frecuencias por día de semana como orientación. Comprueba los avisos oficiales antes del viaje.";
             aviso = aviso == null || aviso.isBlank() ? avisoMetro : avisoMetro + " " + aviso;
         }
 
-        if (solucion == null) {
-            return new RutaCombinada(null, null, List.of(), aviso, reanudacion != null, contexto.directo, false,
-                    contexto.redesSinHorarios);
+        opciones = new ArrayList<>();
+        for (BuscadorConexiones.Solucion solucion : soluciones) {
+            opciones.add(crearOpcion(contexto, solucion, reanudacion));
         }
+        opciones.sort(Comparator.comparingInt(Opcion::duracionMinutos)
+                .thenComparingInt(Opcion::transbordos).thenComparingInt(Opcion::caminataMetros));
+        if (opciones.isEmpty()) {
+            return new RutaCombinada(null, null, List.of(), aviso, reanudacion != null, contexto.directo, false,
+                    contexto.redesSinHorarios, List.of());
+        }
+        recomendada = opciones.get(0);
+        return new RutaCombinada(recomendada.salida(), recomendada.llegada(), recomendada.etapas(), aviso,
+                reanudacion != null, contexto.directo, recomendada.aTiempo(), contexto.redesSinHorarios,
+                List.copyOf(opciones));
+    }
+
+    private Opcion crearOpcion(Contexto contexto, BuscadorConexiones.Solucion solucion, Reanudacion reanudacion) {
+        List<Etapa> etapas;
+        int salida;
+        int llegada;
+        int vehiculos;
+        int metros;
+        int duracion;
+
         etapas = new ArrayList<>();
         salida = agregarInicio(etapas, contexto, solucion, reanudacion);
         llegada = agregarEtapas(etapas, solucion, contexto, reanudacion);
-        return new RutaCombinada(hora(contexto, salida), hora(contexto, llegada), List.copyOf(etapas), aviso,
-                reanudacion != null, contexto.directo, contexto.salidaInmediata || llegada <= contexto.limite, contexto.redesSinHorarios);
+        vehiculos = (int) etapas.stream().filter(etapa -> etapa.fuente() != null).count();
+        metros = metrosCaminando(contexto, solucion, reanudacion);
+        duracion = Math.max(0, (int) Duration.between(hora(contexto, salida), hora(contexto, llegada)).toMinutes());
+        return new Opcion(hora(contexto, salida), hora(contexto, llegada), List.copyOf(etapas), duracion,
+                Math.max(0, vehiculos - 1), metros, contexto.salidaInmediata || llegada <= contexto.limite);
+    }
+
+    private int metrosCaminando(Contexto contexto, BuscadorConexiones.Solucion solucion, Reanudacion reanudacion) {
+        BuscadorConexiones.Tramo anterior;
+        BuscadorConexiones.Tramo tramo;
+        double metros;
+        int indice;
+
+        metros = 0;
+        if (!solucion.tramos().isEmpty() && reanudacion == null) {
+            tramo = solucion.tramos().get(0);
+            metros += distancia(contexto.origen, tramo.origen());
+        } else if (!solucion.tramos().isEmpty()) {
+            tramo = solucion.tramos().get(0);
+            metros += ParadasCercanas.distancia(reanudacion.parada.datos().getLatitud(),
+                    reanudacion.parada.datos().getLongitud(), tramo.origen().datos().getLatitud(),
+                    tramo.origen().datos().getLongitud());
+        }
+        for (indice = 1; indice < solucion.tramos().size(); indice++) {
+            anterior = solucion.tramos().get(indice - 1);
+            tramo = solucion.tramos().get(indice);
+            metros += ParadasCercanas.distancia(anterior.destino().datos().getLatitud(),
+                    anterior.destino().datos().getLongitud(), tramo.origen().datos().getLatitud(),
+                    tramo.origen().datos().getLongitud());
+        }
+        if (!solucion.tramos().isEmpty()) {
+            tramo = solucion.tramos().get(solucion.tramos().size() - 1);
+            metros += distancia(contexto.destino, tramo.destino());
+        } else if (reanudacion != null) {
+            metros += distancia(contexto.destino, reanudacion.parada);
+        }
+        return (int) Math.round(metros);
     }
 
     private int agregarInicio(List<Etapa> etapas, Contexto contexto, BuscadorConexiones.Solucion solucion,
@@ -357,12 +461,14 @@ public class RutasCombinadasService {
             etapas.add(new Etapa("Baja en " + reanudacion.parada.datos().getNombre(),
                     reanudacion.viaje.horario().linea(), hora(contexto, reanudacion.momento),
                     hora(contexto, reanudacion.momento), reanudacion.viaje.horario().red().getEtiqueta(),
-                    fuente(reanudacion.viaje), null, null, reanudacion.viaje.actualizado()));
+                    fuente(reanudacion.viaje), null, null, reanudacion.viaje.actualizado(),
+                    List.of(coordenada(reanudacion.parada))));
             return reanudacion.momento;
         }
         primero = solucion.tramos().get(0);
         salida = primero.limiteEmbarque() - caminar(contexto.origen, primero.origen());
-        etapas.add(caminata(contexto, "Ve a " + primero.origen().datos().getNombre(), salida, primero.salida()));
+        etapas.add(caminata(contexto, "Ve a " + primero.origen().datos().getNombre(), salida,
+                primero.salida(), contexto.origen, ubicacion(primero.origen())));
         return salida;
     }
 
@@ -376,14 +482,18 @@ public class RutasCombinadasService {
         momento = reanudacion == null ? 0 : reanudacion.momento;
         for (BuscadorConexiones.Tramo tramo : solucion.tramos()) {
             if (previa != null) {
-                etapas.add(caminata(contexto, "Transborda en " + tramo.origen().datos().getNombre(), momento, tramo.salida()));
+                etapas.add(caminata(contexto, "Transborda en " + tramo.origen().datos().getNombre(), momento,
+                        tramo.salida(), ubicacion(previa), ubicacion(tramo.origen())));
             }
             etapas.add(vehiculo(contexto, tramo));
             previa = tramo.destino();
             momento = tramo.llegada();
         }
         llegada = momento + caminar(contexto.destino, previa);
-        etapas.add(caminata(contexto, "Llega a " + contexto.destino.nombre(), momento, llegada));
+        if (previa != null) {
+            etapas.add(caminata(contexto, "Llega a " + contexto.destino.nombre(), momento, llegada,
+                    ubicacion(previa), contexto.destino));
+        }
         return llegada;
     }
 
@@ -413,12 +523,50 @@ public class RutasCombinadasService {
                 && tramo.llegada() >= contexto.desde - 300;
         return new Etapa(titulo + horario.linea(), detalle, hora(contexto, tramo.salida()), hora(contexto, tramo.llegada()),
                 horario.red().getEtiqueta(), fuente(viaje), seguir ? horario.clave() : null,
-                seguir ? tramo.bajar().getOrden() : null, viaje.actualizado());
+                seguir ? tramo.bajar().getOrden() : null, viaje.actualizado(), coordenadas(tramo));
     }
 
-    private Etapa caminata(Contexto contexto, String titulo, int desde, int hasta) {
+    private Etapa caminata(Contexto contexto, String titulo, int desde, int hasta,
+                           UbicacionTransporte origen, UbicacionTransporte destino) {
         return new Etapa(titulo, "A pie o esperando en la parada", hora(contexto, desde), hora(contexto, hasta),
-                null, null, null, null, false);
+                null, null, null, null, false, List.of(coordenada(origen), coordenada(destino)));
+    }
+
+    private List<Coordenada> coordenadas(BuscadorConexiones.Tramo tramo) {
+        List<Coordenada> coordenadas;
+        ViajeRuta viaje;
+        int desde;
+        int hasta;
+
+        coordenadas = new ArrayList<>();
+        viaje = tramo.viaje();
+        desde = Math.min(tramo.subir().getOrden(), tramo.bajar().getOrden());
+        hasta = Math.max(tramo.subir().getOrden(), tramo.bajar().getOrden());
+        for (PasoGtfs paso : viaje.horario().pasos()) {
+            ParadaRuta parada = viaje.paradas().get(paso.getParadaId());
+            if (parada != null && paso.getOrden() >= desde && paso.getOrden() <= hasta) {
+                coordenadas.add(coordenada(parada));
+            }
+        }
+        return List.copyOf(coordenadas);
+    }
+
+    private Coordenada coordenada(ParadaRuta parada) {
+        return new Coordenada(parada.datos().getNombre(), parada.datos().getLatitud(), parada.datos().getLongitud());
+    }
+
+    private Coordenada coordenada(UbicacionTransporte punto) {
+        return new Coordenada(punto.nombre(), punto.latitud(), punto.longitud());
+    }
+
+    private UbicacionTransporte ubicacion(ParadaRuta parada) {
+        return new UbicacionTransporte(parada.datos().getNombre(), parada.datos().getLatitud(),
+                parada.datos().getLongitud());
+    }
+
+    private double distancia(UbicacionTransporte punto, ParadaRuta parada) {
+        return ParadasCercanas.distancia(punto.latitud(), punto.longitud(), parada.datos().getLatitud(),
+                parada.datos().getLongitud());
     }
 
     private String fuente(ViajeRuta viaje) {
