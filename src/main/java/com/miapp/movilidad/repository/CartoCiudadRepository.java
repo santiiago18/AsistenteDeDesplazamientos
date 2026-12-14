@@ -62,7 +62,13 @@ public class CartoCiudadRepository {
             if (!municipio.isBlank() && !nombre.equalsIgnoreCase(municipio)) {
                 nombre += " · " + municipio;
             }
-            lugares.add(new UbicacionTransporte(nombre, latitud, longitud));
+            if (enProvinciaMadrid(latitud, longitud)) {
+                lugares.add(new UbicacionTransporte(nombre, latitud, longitud));
+            }
         }
+    }
+
+    private boolean enProvinciaMadrid(double latitud, double longitud) {
+        return latitud >= 39.8 && latitud <= 41.4 && longitud >= -4.9 && longitud <= -3.0;
     }
 }

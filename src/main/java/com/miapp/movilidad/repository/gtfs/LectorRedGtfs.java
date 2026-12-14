@@ -23,13 +23,16 @@ final class LectorRedGtfs {
         Map<String, String> lineas;
         Map<String, Plantilla> plantillas;
         Map<String, ServicioGtfs> servicios;
+        Set<String> viajesConFrecuencias;
         List<ViajeRed> viajes;
+        boolean calendarioFrecuenciasExtrapolado;
 
         viajes = new ArrayList<>();
         try (ZipFile zip = new ZipFile(archivo.toFile())) {
             lineas = leerLineas(zip);
             servicios = leerServicios(zip, lineas);
-            plantillas = leerPlantillas(zip, lineas, servicios, fecha, desde, hasta);
+            viajesConFrecuencias = leerViajesConFrecuencias(zip);
+            plantillas = leerPlantillas(zip, red, lineas, servicios, viajesConFrecuencias, fecha, desde, hasta);
             if (!plantillas.isEmpty()) {
                 TablaGtfs.leer(zip, "frequencies.txt", false, (c, f) -> agregarFrecuencia(plantillas, c, f));
                 TablaGtfs.leer(zip, "stop_times.txt", true, (c, f) -> agregarPaso(plantillas, paradas, c, f, desde, hasta));
@@ -40,8 +43,11 @@ final class LectorRedGtfs {
                     }
                 }
             }
+            calendarioFrecuenciasExtrapolado = red == RedGtfs.METRO && !viajesConFrecuencias.isEmpty()
+                    && servicios.values().stream().map(ServicioGtfs::getFin).filter(java.util.Objects::nonNull)
+                    .max(LocalDate::compareTo).map(fecha::isAfter).orElse(false);
         }
-        return new DatosRed(red, paradas, List.copyOf(viajes));
+        return new DatosRed(red, paradas, List.copyOf(viajes), calendarioFrecuenciasExtrapolado);
     }
 
     Map<String, ParadaGtfs> leerParadas(Path archivo) throws IOException {
@@ -88,32 +94,47 @@ final class LectorRedGtfs {
         return tablas.leerServicios(zip, servicios);
     }
 
-    private Map<String, Plantilla> leerPlantillas(ZipFile zip, Map<String, String> lineas,
-                                                  Map<String, ServicioGtfs> servicios, LocalDate fecha,
+    private Set<String> leerViajesConFrecuencias(ZipFile zip) throws IOException {
+        Set<String> ids;
+
+        ids = new HashSet<>();
+        TablaGtfs.leer(zip, "frequencies.txt", false,
+                (columnas, fila) -> ids.add(campo(columnas, fila, "trip_id")));
+        return ids;
+    }
+
+    private Map<String, Plantilla> leerPlantillas(ZipFile zip, RedGtfs red, Map<String, String> lineas,
+                                                  Map<String, ServicioGtfs> servicios,
+                                                  Set<String> viajesConFrecuencias, LocalDate fecha,
                                                   int desde, int hasta) throws IOException {
         Map<String, Plantilla> plantillas;
 
         plantillas = new HashMap<>();
         TablaGtfs.leer(zip, "trips.txt", true, (c, f) -> {
             String ruta = campo(c, f, "route_id");
+            String id = campo(c, f, "trip_id");
             ServicioGtfs servicio = servicios.get(campo(c, f, "service_id"));
-            List<Integer> dias = diasActivos(servicio, fecha, desde, hasta);
+            List<Integer> dias = diasActivos(servicio, fecha, desde, hasta,
+                    red == RedGtfs.METRO && viajesConFrecuencias.contains(id));
             if (lineas.containsKey(ruta) && !dias.isEmpty()) {
-                String id = campo(c, f, "trip_id");
                 plantillas.put(id, new Plantilla(id, ruta, lineas.get(ruta), campo(c, f, "trip_headsign"), dias));
             }
         });
         return plantillas;
     }
 
-    private List<Integer> diasActivos(ServicioGtfs servicio, LocalDate fecha, int desde, int hasta) {
+    private List<Integer> diasActivos(ServicioGtfs servicio, LocalDate fecha, int desde, int hasta,
+                                      boolean extrapolarFrecuencias) {
         List<Integer> dias;
         int dia;
 
         dias = new ArrayList<>();
         if (servicio != null) {
             for (dia = Math.floorDiv(desde, SEGUNDOS_DIA) - 1; dia <= Math.floorDiv(hasta, SEGUNDOS_DIA); dia++) {
-                if (servicio.circula(fecha.plusDays(dia))) {
+                LocalDate fechaServicio = fecha.plusDays(dia);
+                if (servicio.circula(fechaServicio) || (extrapolarFrecuencias && servicio.getFin() != null
+                        && fechaServicio.isAfter(servicio.getFin())
+                        && servicio.circulaPorPatronSemanal(fechaServicio))) {
                     dias.add(dia);
                 }
             }

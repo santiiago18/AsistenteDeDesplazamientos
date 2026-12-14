@@ -114,6 +114,7 @@ public class RutasCombinadasService {
         Map<String, ViajeRuta> cambios;
         Map<String, JsonNode> novedades;
         DatosRed datos;
+        boolean calendarioMetroExtrapolado;
         int inicioBloque;
         int finBloque;
         int hasta;
@@ -124,11 +125,15 @@ public class RutasCombinadasService {
         redesSinHorarios = new ArrayList<>();
         horarios = new EnumMap<>(RedGtfs.class);
         cambios = new HashMap<>();
+        calendarioMetroExtrapolado = false;
         hasta = Math.max(desde, limite) + (salidaInmediata ? VENTANA_PREVIA : VENTANA_POSTERIOR);
         inicioBloque = Math.floorDiv(Math.max(desde, limite - VENTANA_PREVIA), HORA) * HORA;
         finBloque = Math.floorDiv(hasta, HORA) * HORA + HORA;
         for (DatosRed disponible : red.consultar(fecha, inicioBloque - HORA, finBloque)) {
             horarios.put(disponible.red(), disponible);
+            if (disponible.calendarioFrecuenciasExtrapolado()) {
+                calendarioMetroExtrapolado = true;
+            }
         }
         novedades = directo && horarios.containsKey(RedGtfs.CERCANIAS) ? actualizaciones.consultar() : Map.of();
         for (RedGtfs redGtfs : RedGtfs.values()) {
@@ -140,7 +145,7 @@ public class RutasCombinadasService {
             }
         }
         return new Contexto(fecha, desde, limite, hasta, directo, salidaInmediata, origen, destino, new ParadasCercanas(paradas),
-                publicados, actualizados, cambios, redesSinHorarios);
+                publicados, actualizados, cambios, redesSinHorarios, calendarioMetroExtrapolado);
     }
 
     private void agregarRed(DatosRed datos, Map<String, JsonNode> novedades, LocalDate fecha,
@@ -327,6 +332,11 @@ public class RutasCombinadasService {
         int salida;
         int llegada;
 
+        if (contexto.calendarioMetroExtrapolado) {
+            String avisoMetro = "El calendario GTFS de Metro está vencido; se usan sus frecuencias por día de semana como orientación. Comprueba los avisos oficiales antes del viaje.";
+            aviso = aviso == null || aviso.isBlank() ? avisoMetro : avisoMetro + " " + aviso;
+        }
+
         if (solucion == null) {
             return new RutaCombinada(null, null, List.of(), aviso, reanudacion != null, contexto.directo, false,
                     contexto.redesSinHorarios);
@@ -421,7 +431,8 @@ public class RutasCombinadasService {
 
     private record Contexto(LocalDate fecha, int desde, int limite, int hasta, boolean directo, boolean salidaInmediata, UbicacionTransporte origen,
                             UbicacionTransporte destino, ParadasCercanas redPeatonal, List<ViajeRuta> publicados,
-                            List<ViajeRuta> actualizados, Map<String, ViajeRuta> cambios, List<String> redesSinHorarios) {
+                            List<ViajeRuta> actualizados, Map<String, ViajeRuta> cambios, List<String> redesSinHorarios,
+                            boolean calendarioMetroExtrapolado) {
     }
 
     private record Reanudacion(ParadaRuta parada, int momento, ViajeRuta viaje, PasoGtfs bajada) {

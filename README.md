@@ -47,6 +47,8 @@ Las búsquedas geográficas usan CartoCiudad (IGN) y referencias locales. La UAX
 
 En las consultas próximas a la hora del viaje la página se actualiza cada minuto y aplica los cambios de Renfe que coincidan con un viaje del GTFS. **Ya estoy en este vehículo** fija la parada de bajada prevista y calcula el resto desde allí. Si la actualización invalida un enlace, vuelve a buscarlo. Para los operadores sin tiempos en directo se usan sus horarios o frecuencias publicadas.
 
+El GTFS de Metro incluye frecuencias orientativas, pero su calendario publicado puede caducar antes de que se publique una nueva versión. Para fechas posteriores, el planificador aplica el patrón semanal de esas frecuencias y muestra un aviso; comprueba los avisos oficiales, especialmente en festivos y durante obras.
+
 ## Conectar Google Calendar
 
 1. En [Google Cloud Console](https://console.cloud.google.com/) crea o selecciona un proyecto del equipo y habilita **Google Calendar API**.

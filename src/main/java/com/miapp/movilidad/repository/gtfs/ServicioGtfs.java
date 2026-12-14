@@ -45,4 +45,14 @@ public class ServicioGtfs {
         }
         return activo;
     }
+
+    public boolean circulaPorPatronSemanal(LocalDate fecha) {
+        Boolean excepcion;
+
+        excepcion = excepciones.get(fecha);
+        if (excepcion != null) {
+            return excepcion;
+        }
+        return (dias & (1 << (fecha.getDayOfWeek().getValue() - 1))) != 0;
+    }
 }
