@@ -19,5 +19,5 @@ public class MovilidadApplication {
         return argumentos -> datosIniciales.cargar();
     }
 
-    
+
 }
