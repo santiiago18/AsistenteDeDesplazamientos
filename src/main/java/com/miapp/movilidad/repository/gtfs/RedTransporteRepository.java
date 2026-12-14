@@ -69,6 +69,24 @@ public class RedTransporteRepository {
         return resultado;
     }
 
+    public synchronized List<LineaPublicada> lineas() {
+        List<LineaPublicada> lineas;
+        Catalogo catalogo;
+
+        lineas = new ArrayList<>();
+        for (RedGtfs red : RedGtfs.values()) {
+            try {
+                catalogo = cargarCatalogo(red);
+                if (catalogo != null) {
+                    lineas.addAll(catalogo.lineas);
+                }
+            } catch (IOException | IllegalArgumentException excepcion) {
+                LOG.warn("No se pudo cargar el catálogo de {}.", red, excepcion);
+            }
+        }
+        return List.copyOf(lineas);
+    }
+
     private Catalogo cargarCatalogo(RedGtfs red) throws IOException {
         Path ruta;
         Catalogo catalogo;
@@ -80,7 +98,7 @@ public class RedTransporteRepository {
             version = Files.getLastModifiedTime(ruta);
             catalogo = catalogos.get(red);
             if (catalogo == null || !catalogo.version.equals(version)) {
-                catalogo = new Catalogo(version, lector.leerParadas(ruta));
+                catalogo = new Catalogo(version, lector.leerParadas(ruta), lector.catalogar(ruta, red));
                 catalogos.put(red, catalogo);
                 ventanas.remove(red);
             }
@@ -91,7 +109,7 @@ public class RedTransporteRepository {
         return catalogo;
     }
 
-    private record Catalogo(FileTime version, Map<String, ParadaGtfs> paradas) {
+    private record Catalogo(FileTime version, Map<String, ParadaGtfs> paradas, List<LineaPublicada> lineas) {
     }
 
     private record Ventana(LocalDate fecha, int desde, int hasta, FileTime version, DatosRed datos) {

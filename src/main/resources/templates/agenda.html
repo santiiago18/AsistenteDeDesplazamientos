@@ -5,7 +5,10 @@
 <nav th:replace="~{fragments :: navegacion}"></nav>
 <main class="container py-4 py-lg-5">
     <div th:replace="~{fragments :: mensajes}"></div>
-    <h1 class="mb-4">Agenda de desplazamientos</h1>
+    <header class="encabezado">
+        <h1>Agenda de desplazamientos</h1>
+        <a class="btn btn-primary" th:href="@{/agenda/google}">Google Calendar</a>
+    </header>
     <div class="row g-4">
         <section class="col-12 col-lg-5">
             <form class="panel" method="post" th:action="@{/agenda}" th:object="${citaFormulario}">

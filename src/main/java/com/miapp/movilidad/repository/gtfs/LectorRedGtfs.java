@@ -50,6 +50,20 @@ final class LectorRedGtfs {
         }
     }
 
+    List<LineaPublicada> catalogar(Path archivo, RedGtfs red) throws IOException {
+        List<LineaPublicada> lineas;
+
+        lineas = new ArrayList<>();
+        try (ZipFile zip = new ZipFile(archivo.toFile())) {
+            TablaGtfs.leer(zip, "routes.txt", true, (c, f) -> {
+                String codigo = campo(c, f, "route_short_name");
+                String descripcion = campo(c, f, "route_long_name");
+                lineas.add(new LineaPublicada(red, codigo.isBlank() ? campo(c, f, "route_id") : codigo, descripcion));
+            });
+        }
+        return List.copyOf(new java.util.LinkedHashSet<>(lineas));
+    }
+
     private Map<String, String> leerLineas(ZipFile zip) throws IOException {
         Map<String, String> lineas;
 

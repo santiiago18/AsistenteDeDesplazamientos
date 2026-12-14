@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Líneas de transporte')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4">
+    <header class="encabezado">
+        <h1>Líneas de transporte</h1>
+        <a class="btn btn-outline-secondary" th:href="@{/lineas(manual=true)}">Gestionar líneas personalizadas</a>
+    </header>
+    <section class="panel">
+        <form class="row g-2 align-items-end mb-3" method="get" th:action="@{/lineas}">
+            <div class="col-sm-5"><label class="form-label" for="q">Código o recorrido</label>
+                <input class="form-control" id="q" name="q" th:value="${busqueda}" maxlength="160"></div>
+            <div class="col-sm-5"><label class="form-label" for="red">Red</label>
+                <select class="form-select" id="red" name="red">
+                    <option value="">Todas las redes</option>
+                    <option th:each="red : ${redes}" th:value="${red}" th:selected="${red == redElegida}"
+                            th:text="${red.etiqueta}"></option>
+                </select>
+            </div>
+            <div class="col-sm-2"><button class="btn btn-primary" type="submit">Filtrar</button></div>
+        </form>
+        <p th:text="|${catalogo.total} líneas publicadas|"></p>
+        <div class="table-responsive" th:if="${catalogo.total > 0}">
+            <table class="table table-sm align-middle">
+                <thead><tr><th>Línea</th><th>Recorrido</th><th>Red</th></tr></thead>
+                <tbody>
+                <tr th:each="linea : ${catalogo.lineas}">
+                    <th scope="row" th:text="${linea.codigo}"></th>
+                    <td th:text="${linea.descripcion}"></td>
+                    <td><a th:href="${linea.red.ficha}" th:text="${linea.red.etiqueta}"></a></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <nav class="d-flex flex-wrap gap-3 align-items-center" aria-label="Páginas del catálogo" th:if="${catalogo.paginas > 1}">
+            <a th:if="${catalogo.actual > 1}" th:href="@{/lineas(q=${busqueda},red=${redElegida},pagina=${catalogo.actual - 1})}">Anterior</a>
+            <span th:text="|${catalogo.actual} de ${catalogo.paginas}|"></span>
+            <a th:if="${catalogo.actual < catalogo.paginas}" th:href="@{/lineas(q=${busqueda},red=${redElegida},pagina=${catalogo.actual + 1})}">Siguiente</a>
+        </nav>
+    </section>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

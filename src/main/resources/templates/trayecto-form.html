@@ -73,7 +73,7 @@
     </form>
     <section class="panel mb-4" id="tramos" th:if="${trayecto != null}">
         <h2 class="h4">Tramos de transporte</h2>
-        <p class="text-secondary">El planificador consulta horarios oficiales. Si hay transbordos, añade las coordenadas de las paradas intermedias.</p>
+        <p class="text-secondary">La búsqueda automática elige las líneas y las paradas. Puedes usar estos tramos para configurar un recorrido fijo de seguimiento.</p>
         <p class="text-secondary" th:if="${#lists.isEmpty(trayecto.tramos)}">Este trayecto todavía no tiene tramos.</p>
         <div class="border-bottom py-3" th:each="tramo : ${trayecto.tramos}">
             <form class="row g-2 align-items-end" method="post"
@@ -87,7 +87,7 @@
                 </div>
             </form>
         </div>
-        <p class="mt-3 mb-0" th:if="${#lists.isEmpty(lineas)}"><a th:href="@{/lineas}">Crea una línea</a> para poder añadir tramos.</p>
+        <p class="mt-3 mb-0" th:if="${#lists.isEmpty(lineas)}"><a th:href="@{/lineas(manual=true)}">Gestionar líneas personalizadas</a></p>
         <form class="row g-2 align-items-end pt-3" method="post" th:unless="${#lists.isEmpty(lineas)}"
               th:action="@{/trayectos/{id}/tramos(id=${trayecto.id})}">
             <div th:replace="~{:: camposTramo(null, 'nuevo-tramo')}"></div>

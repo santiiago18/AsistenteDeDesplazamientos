@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Google Calendar')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <header class="encabezado">
+        <h1>Google Calendar</h1>
+        <a class="btn btn-outline-secondary" th:href="@{/agenda}">Volver a la agenda</a>
+    </header>
+    <section class="panel mb-3">
+        <p th:unless="${configurado}" class="mb-0">Falta configurar el cliente OAuth de Google Calendar en esta instalación.</p>
+        <th:block th:if="${configurado}">
+            <p th:if="${!google.conectado || google.reautorizar}">Autoriza la lectura de tu calendario principal para preparar los próximos viajes. Las direcciones se pueden resolver con el servicio del IGN.</p>
+            <form th:if="${!google.conectado || google.reautorizar}" method="post" th:action="@{/agenda/google/conectar}">
+                <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                <button class="btn btn-primary" th:text="${google.reautorizar ? 'Volver a autorizar' : 'Conectar Google Calendar'}"></button>
+            </form>
+            <th:block th:if="${google.conectado}">
+                <p th:if="${google.sincronizada}" class="small text-secondary"
+                   th:text="|Última sincronización ${#temporals.format(google.sincronizada,'dd/MM HH:mm')}.|"></p>
+                <p th:if="${google.aviso}" class="alert alert-warning" th:text="${google.aviso}"></p>
+                <form th:unless="${google.reautorizar}" method="post" th:action="@{/agenda/google/origen}"
+                      th:data-lugares="@{/rutas/lugares}" class="mb-3">
+                    <label class="form-label" for="origen">Origen habitual</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input class="form-control w-auto" name="origen" id="origen" list="origen-paradas"
+                               autocomplete="off" maxlength="180" th:value="${google.origen?.nombre}" required>
+                        <datalist id="origen-paradas"></datalist>
+                        <input type="hidden" name="origenLat" th:value="${google.origen?.latitud}">
+                        <input type="hidden" name="origenLon" th:value="${google.origen?.longitud}">
+                        <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                        <button class="btn btn-primary">Guardar origen</button>
+                    </div>
+                </form>
+                <form method="post" th:action="@{/agenda/google/desconectar}">
+                    <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                    <button class="btn btn-sm btn-outline-secondary">Desconectar</button>
+                </form>
+            </th:block>
+        </th:block>
+    </section>
+    <section class="panel mb-3" th:if="${proximaRuta}">
+        <h2 class="h4">Próximo desplazamiento</h2>
+        <a th:href="@{/agenda/google/evento(id=${proximo.id})}" th:text="${proximo.titulo}"></a>
+        <p th:if="${proximaRuta.llegada != null}"
+           th:text="|Salida ${#temporals.format(proximaRuta.salida,'dd/MM HH:mm')} · Llegada ${#temporals.format(proximaRuta.llegada,'dd/MM HH:mm')}|"></p>
+        <p th:if="${proximaRuta.llegada == null}">No hay una combinación disponible para la hora de este evento.</p>
+        <p th:if="${proximaRuta.llegada != null && !proximaRuta.aTiempo}" class="text-danger">La ruta llegaría después del comienzo del evento.</p>
+    </section>
+    <section class="panel" th:if="${google.conectado && !google.reautorizar}">
+        <h2 class="h4">Próximos eventos</h2>
+        <p th:if="${google.eventos.isEmpty()}">El calendario no tiene próximos eventos con hora.</p>
+        <p th:if="${avisoRuta}" class="text-secondary" th:text="${avisoRuta}"></p>
+        <article class="registro" th:each="evento : ${google.eventos}">
+            <div>
+                <strong th:text="${evento.titulo}"></strong>
+                <div class="text-secondary small" th:text="|${#temporals.format(evento.inicio,'dd/MM HH:mm')} · ${evento.lugar.isBlank() ? 'Sin ubicación' : evento.lugar}|"></div>
+            </div>
+            <a class="btn btn-sm btn-outline-primary" th:if="${!evento.lugar.isBlank()}"
+               th:href="@{/agenda/google/evento(id=${evento.id})}">Ver ruta</a>
+        </article>
+    </section>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+<script defer th:src="@{/js/rutas-combinadas.js}"></script>
+</body>
+</html>

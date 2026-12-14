@@ -56,7 +56,8 @@
                     <small class="text-secondary" th:text="|Último análisis · ${#temporals.format(analisis.fechaHora, 'dd/MM/yyyy HH:mm')}|"></small>
                 </div>
                 <div class="d-flex gap-2 flex-wrap align-items-center mt-auto pt-2">
-                    <a class="btn btn-primary" th:href="@{/trayectos/{id}/plan(id=${trayecto.id})}">Planificar salida</a>
+                    <a class="btn btn-primary" th:href="@{/rutas(trayecto=${trayecto.id})}">Planificar salida</a>
+                    <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/plan(id=${trayecto.id})}">Seguimiento</a>
                     <form th:action="@{/trayectos/{id}/analizar(id=${trayecto.id})}" method="post">
                         <button class="btn btn-outline-primary" type="submit">Analizar ahora</button>
                     </form>

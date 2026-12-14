@@ -9,6 +9,7 @@ import com.miapp.movilidad.model.Trayecto;
 import com.miapp.movilidad.service.DatoIncorrectoException;
 import com.miapp.movilidad.service.TrayectoService;
 import com.miapp.movilidad.service.impl.RutasCombinadasService;
+import com.miapp.movilidad.service.impl.LugaresService;
 import com.miapp.movilidad.service.impl.UbicacionesTransporteService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -22,15 +23,17 @@ import org.springframework.web.bind.annotation.ResponseBody;
 public class RutasCombinadasController {
     private final RutasCombinadasService rutas;
     private final UbicacionesTransporteService ubicaciones;
+    private final LugaresService lugares;
     private final TrayectoService trayectos;
     private final Clock reloj;
 
     public RutasCombinadasController(RutasCombinadasService rutas, UbicacionesTransporteService ubicaciones,
-                                     TrayectoService trayectos, Clock reloj) {
+                                     TrayectoService trayectos, Clock reloj, LugaresService lugares) {
         this.rutas = rutas;
         this.ubicaciones = ubicaciones;
         this.trayectos = trayectos;
         this.reloj = reloj;
+        this.lugares = lugares;
     }
 
     @GetMapping("/rutas")
@@ -58,6 +61,12 @@ public class RutasCombinadasController {
     @ResponseBody
     public List<UbicacionTransporte> sugerir(@RequestParam(defaultValue = "") String q) {
         return ubicaciones.sugerir(q);
+    }
+
+    @GetMapping("/rutas/lugares")
+    @ResponseBody
+    public List<UbicacionTransporte> lugares(@RequestParam(defaultValue = "") String q) {
+        return lugares.buscar(q);
     }
 
     private void cargarTrayecto(BusquedaRutaFormulario formulario, Trayecto trayecto) {

@@ -1,13 +1,11 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const formulario = document.querySelector("#busqueda-ruta");
-    if (!formulario) return;
-
-    const campos = new Map();
-    const estados = ["origen", "destino"];
-    for (const nombre of estados) {
-        campos.set(nombre, configurarUbicacion(formulario, nombre));
+    for (const formulario of document.querySelectorAll("form[data-lugares]")) {
+        const campos = new Map();
+        for (const nombre of ["origen", "destino"]) {
+            if (formulario.elements[nombre]) campos.set(nombre, configurarUbicacion(formulario, nombre));
+        }
+        if (formulario.id === "busqueda-ruta") prepararMapa(campos);
     }
-    prepararMapa(campos);
     prepararActualizacion();
 });
 
@@ -33,7 +31,7 @@ function configurarUbicacion(formulario, nombre) {
     async function sugerir(consulta) {
         solicitud?.abort();
         solicitud = new AbortController();
-        const url = new URL(formulario.dataset.paradas, window.location.origin);
+        const url = new URL(formulario.dataset.lugares, window.location.origin);
         url.searchParams.set("q", consulta);
         try {
             const respuesta = await fetch(url, {signal: solicitud.signal});
@@ -68,10 +66,13 @@ function configurarUbicacion(formulario, nombre) {
     formulario.addEventListener("submit", evento => {
         if (!latitud.value || !longitud.value) {
             evento.preventDefault();
-            texto.setCustomValidity("Elige una parada de la lista o marca un punto en el mapa.");
+            texto.setCustomValidity("Selecciona una de las coincidencias que aparecen al escribir.");
             texto.reportValidity();
         }
     });
+    if (!elegida && texto.value.trim().length >= 2) {
+        sugerir(texto.value.trim());
+    }
     return {texto, latitud, longitud, seleccionar};
 }
 

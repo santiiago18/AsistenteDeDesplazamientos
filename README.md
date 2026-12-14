@@ -33,14 +33,28 @@ El análisis se lanza desde el panel. El enlace iCalendar se guarda en el perfil
 4. Pulsa **He salido** y **He llegado** para registrar la duración del viaje. Con tres viajes comparables de los últimos 60 días, el planificador puede ajustar el margen con la mediana. Con cinco, muestra el percentil 80 y lo usa para el margen de fiabilidad.
 5. Activa los días de interés en **Avisos en la aplicación**. Spring Boot revisa los trayectos configurados cada 15 minutos mientras está en marcha. Los avisos aparecen en **Mis trayectos**.
 
-En **Datos de transporte** descarga o actualiza los ZIP oficiales de Interurbanos, EMT, Metro, Metro Ligero y Cercanías. Se guardan en `datos/gtfs` y cada equipo puede descargarlos desde la aplicación. Cuando solo hay frecuencias publicadas, el plan muestra un embarque orientativo. Si falta cobertura para esa fecha, informa en el itinerario. Las incidencias disponibles de Cercanías se consultan en Renfe, y la pantalla de transporte enlaza a los avisos del CRTM.
+La aplicación descarga al iniciar las redes que falten y revisa las copias cada seis horas. Si un fichero tiene más de un día, intenta actualizarlo conservando la copia anterior ante fallos. **Líneas** muestra el catálogo de los GTFS de autobuses interurbanos, EMT, autobuses urbanos municipales, Metro, Metro Ligero y Cercanías. Puedes consultar cada proveedor y solicitar una descarga manual en **Datos de transporte**. Los ZIP se guardan en `datos/gtfs`.
+
+Si un operador publica frecuencias, el plan indica que la hora es orientativa. Si no hay datos para una fecha, indica qué red carece de horarios en esa consulta. Las incidencias disponibles de Cercanías se consultan en Renfe, y la pantalla de transporte enlaza a los avisos del CRTM.
 
 En **Agenda** crea una cita con un trayecto guardado y su fecha y hora de llegada. Al abrir la cita se calcula el plan para esa fecha. A las 20:00, con la aplicación en marcha, se revisan las citas del día siguiente.
 
 ## Rutas combinadas
 
-En **Buscar ruta** selecciona el origen y el destino por nombre de parada o desde el mapa, e indica cuándo quieres llegar. Los trayectos guardados y las citas rellenan esos datos al pulsar **Buscar otras combinaciones**. El buscador prueba hasta cuatro vehículos, utiliza los calendarios de cada red y reserva un margen en los transbordos. Los tiempos a pie se estiman por distancia entre puntos.
+En **Buscar ruta** escribe un lugar, una localidad o una dirección y elige una sugerencia. Puedes pulsar **Salir ahora** o indicar una hora objetivo. El buscador selecciona las paradas cercanas, consulta los calendarios de todas las redes cargadas y reserva un margen en los transbordos. Los tiempos a pie se estiman por distancia entre puntos. Los trayectos guardados y las citas rellenan los datos al pulsar **Buscar otras combinaciones**.
+
+Las búsquedas geográficas usan CartoCiudad (IGN) y referencias locales. La UAX de Villanueva está referenciada por su [campus oficial](https://www.uax.com/campus-y-residencias/campus-villanueva-de-la-canada) y el centro de Sevilla la Nueva por [PARES](https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/75055/imprimir).
 
 En las consultas próximas a la hora del viaje la página se actualiza cada minuto y aplica los cambios de Renfe que coincidan con un viaje del GTFS. **Ya estoy en este vehículo** fija la parada de bajada prevista y calcula el resto desde allí. Si la actualización invalida un enlace, vuelve a buscarlo. Para los operadores sin tiempos en directo se usan sus horarios o frecuencias publicadas.
+
+## Conectar Google Calendar
+
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea o selecciona un proyecto del equipo y habilita **Google Calendar API**.
+2. Configura la pantalla de consentimiento para vuestra prueba. Si usas un proyecto externo en pruebas, añade las cuentas de los tres miembros como usuarios de prueba.
+3. Crea un cliente OAuth del tipo **Aplicación web**. En **URI de redireccionamiento autorizados**, registra `http://127.0.0.1:8080/agenda/google/callback`.
+4. En la configuración de ejecución de IntelliJ añade `GOOGLE_CALENDAR_CLIENT_ID` y `GOOGLE_CALENDAR_CLIENT_SECRET` como variables de entorno. Si usas otro host o puerto, registra esa misma URI en Google y define también `GOOGLE_CALENDAR_REDIRECT_URI`. Abre la aplicación con el mismo host del callback.
+5. Abre **Agenda → Google Calendar → Conectar Google Calendar**, concede acceso de lectura al calendario principal y elige tu origen habitual.
+
+La aplicación consulta los próximos 14 días cada 15 minutos mientras está en marcha. Usa la ubicación de los eventos con hora para preparar el próximo viaje. Cuando el lugar es ambiguo, se puede seleccionar el destino en el buscador. El vínculo de cada navegador, las credenciales de sincronización y los datos del calendario se gestionan localmente con la base de datos. El secreto de cliente se configura fuera de Git.
 
 Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y OpenStreetMap y puede mostrar un esquema local si la cartografía no carga.

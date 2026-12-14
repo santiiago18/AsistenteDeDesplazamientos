@@ -14,6 +14,7 @@ public class BusquedaRutaFormulario {
     private LocalDateTime llegada;
     private String enViaje;
     private Integer bajar;
+    private boolean salirAhora;
 
     public String getOrigen() { return origen; }
     public void setOrigen(String origen) { this.origen = origen; }
@@ -33,4 +34,6 @@ public class BusquedaRutaFormulario {
     public void setEnViaje(String enViaje) { this.enViaje = enViaje; }
     public Integer getBajar() { return bajar; }
     public void setBajar(Integer bajar) { this.bajar = bajar; }
+    public boolean isSalirAhora() { return salirAhora; }
+    public void setSalirAhora(boolean salirAhora) { this.salirAhora = salirAhora; }
 }

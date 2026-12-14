@@ -100,7 +100,7 @@ class HorariosOficiales {
                 }
             }
             case "CERCANIAS" -> redes = List.of(RedGtfs.CERCANIAS);
-            case "AUTOBUS" -> redes = List.of(RedGtfs.INTERURBANO, RedGtfs.EMT);
+            case "AUTOBUS" -> redes = List.of(RedGtfs.INTERURBANO, RedGtfs.EMT, RedGtfs.URBANO);
             default -> redes = List.of();
         }
         return redes;

@@ -100,3 +100,17 @@ CREATE TABLE IF NOT EXISTS cita_movilidad (
     INDEX idx_cita_inicio (inicio),
     CONSTRAINT fk_cita_trayecto FOREIGN KEY (trayecto_id) REFERENCES trayecto(id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS vinculo_google_calendar (
+    id VARCHAR(43) PRIMARY KEY,
+    credencial VARCHAR(2048) NOT NULL,
+    agenda LONGTEXT,
+    origen VARCHAR(2048),
+    vence DATETIME(6) NOT NULL,
+    proxima DATETIME(6) NOT NULL,
+    sincronizada DATETIME(6),
+    reautorizar BOOLEAN NOT NULL,
+    aviso VARCHAR(180),
+    version BIGINT NOT NULL,
+    INDEX idx_google_proxima (proxima)
+) ENGINE=InnoDB;

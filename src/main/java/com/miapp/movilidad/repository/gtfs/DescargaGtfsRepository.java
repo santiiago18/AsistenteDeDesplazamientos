@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.zip.ZipFile;
 import org.springframework.stereotype.Repository;
 
@@ -44,6 +45,16 @@ public class DescargaGtfsRepository {
         } finally {
             conexion.disconnect();
             Files.deleteIfExists(temporal);
+        }
+    }
+
+    public synchronized void actualizarSiAntiguo(RedGtfs red, Instant ahora) throws IOException {
+        Path ruta;
+
+        ruta = repositorio.archivo(red);
+        if (!Files.isRegularFile(ruta) || Files.size(ruta) == 0
+                || Files.getLastModifiedTime(ruta).toInstant().plus(Duration.ofDays(1)).isBefore(ahora)) {
+            actualizar(red);
         }
     }
 

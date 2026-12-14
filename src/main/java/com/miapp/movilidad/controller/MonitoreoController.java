@@ -22,7 +22,12 @@ public class MonitoreoController {
         this.avisos = avisos;
     }
 
-    @GetMapping({"/", "/trayectos"})
+    @GetMapping("/")
+    public String inicio() {
+        return "redirect:/rutas";
+    }
+
+    @GetMapping("/trayectos")
     public String listar(Model modelo) {
         modelo.addAttribute("estados", monitoreo.listarEstados());
         modelo.addAttribute("avisosPendientes", avisos.pendientes());

@@ -8,13 +8,13 @@
         <h1>Buscar ruta</h1>
     </header>
     <form th:action="@{/rutas}" method="get" th:object="${busqueda}" class="panel p-3 p-md-4 mb-4"
-          id="busqueda-ruta" th:data-paradas="@{/rutas/paradas}">
-        <p>Busca una parada por su nombre o elige un punto en el mapa.</p>
+          id="busqueda-ruta" th:data-lugares="@{/rutas/lugares}">
+        <p>Escribe un lugar, una localidad o una dirección. Buscaremos las paradas cercanas.</p>
         <div class="row g-3">
             <div class="col-md-4" th:each="campo : ${ {'origen','destino'} }">
                 <label class="form-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Origen' : 'Destino'}"></label>
                 <input class="form-control" th:field="*{__${campo}__}" th:list="|${campo}-paradas|"
-                       autocomplete="off" maxlength="180" required>
+                       autocomplete="off" maxlength="180" placeholder="Ej. UAX o Sevilla la Nueva" required>
                 <datalist th:id="|${campo}-paradas|"></datalist>
                 <input type="hidden" th:field="*{__${campo}__Lat}">
                 <input type="hidden" th:field="*{__${campo}__Lon}">
@@ -39,7 +39,8 @@
             <div id="mapa-busqueda" class="mapa-busqueda rounded border" aria-label="Mapa para marcar origen y destino"></div>
         </details>
         <input type="hidden" name="calcular" value="true">
-        <button type="submit" class="btn btn-primary mt-3">Buscar combinaciones</button>
+        <button type="submit" name="salirAhora" value="true" class="btn btn-primary mt-3" formnovalidate>Salir ahora</button>
+        <button type="submit" class="btn btn-outline-primary mt-3">Buscar para esa hora</button>
     </form>
 
     <section th:if="${ruta}" id="resultado-ruta" class="panel p-3 p-md-4" aria-labelledby="titulo-ruta"
@@ -69,7 +70,7 @@
                        th:href="@{/rutas(calcular=true,origen=${busqueda.origen},origenLat=${busqueda.origenLat},
                        origenLon=${busqueda.origenLon},destino=${busqueda.destino},destinoLat=${busqueda.destinoLat},
                        destinoLon=${busqueda.destinoLon},llegada=${#temporals.format(busqueda.llegada,'yyyy-MM-dd''T''HH:mm')},
-                       enViaje=${etapa.viaje},bajar=${etapa.bajar})}"
+                       salirAhora=${busqueda.salirAhora},enViaje=${etapa.viaje},bajar=${etapa.bajar})}"
                        class="btn btn-sm btn-outline-primary ms-3">Ya estoy en este vehículo</a>
                 </li>
             </ol>

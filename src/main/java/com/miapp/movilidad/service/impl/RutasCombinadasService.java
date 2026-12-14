@@ -72,9 +72,14 @@ public class RutasCombinadasService {
         int limite;
         int desde;
         boolean directo;
+        boolean salidaInmediata;
 
         ahora = LocalDateTime.now(reloj);
+        salidaInmediata = formulario.isSalirAhora();
         objetivo = formulario.getLlegada();
+        if (salidaInmediata) {
+            objetivo = ahora;
+        }
         if (objetivo == null || objetivo.isBefore(ahora.toLocalDate().atStartOfDay())
                 || objetivo.isAfter(ahora.plusDays(14))) {
             throw new DatoIncorrectoException("llegada", "Elige una fecha entre hoy y los próximos 14 días.");
@@ -88,18 +93,18 @@ public class RutasCombinadasService {
         if (fecha.equals(ahora.toLocalDate())) {
             desde = Math.max(desde, ahora.toLocalTime().toSecondOfDay());
         }
-        return cargarRed(fecha, desde, limite, directo, origen, destino);
+        return cargarRed(fecha, desde, limite, directo, salidaInmediata, origen, destino);
     }
 
     private UbicacionTransporte validarPunto(String campo, String nombre, Double latitud, Double longitud) {
         if (latitud == null || longitud == null || !Double.isFinite(latitud) || !Double.isFinite(longitud)
                 || Math.abs(latitud) > 85 || Math.abs(longitud) > 180) {
-            throw new DatoIncorrectoException(campo, "Selecciona la ubicación en la lista de paradas o en el mapa.");
+            throw new DatoIncorrectoException(campo, "Selecciona un lugar, una dirección o un punto en el mapa.");
         }
         return new UbicacionTransporte(ValidacionDatos.textoObligatorio(campo, nombre, 180), latitud, longitud);
     }
 
-    private Contexto cargarRed(LocalDate fecha, int desde, int limite, boolean directo,
+    private Contexto cargarRed(LocalDate fecha, int desde, int limite, boolean directo, boolean salidaInmediata,
                                 UbicacionTransporte origen, UbicacionTransporte destino) {
         List<ViajeRuta> publicados;
         List<ViajeRuta> actualizados;
@@ -119,7 +124,7 @@ public class RutasCombinadasService {
         redesSinHorarios = new ArrayList<>();
         horarios = new EnumMap<>(RedGtfs.class);
         cambios = new HashMap<>();
-        hasta = Math.max(desde, limite) + VENTANA_POSTERIOR;
+        hasta = Math.max(desde, limite) + (salidaInmediata ? VENTANA_PREVIA : VENTANA_POSTERIOR);
         inicioBloque = Math.floorDiv(Math.max(desde, limite - VENTANA_PREVIA), HORA) * HORA;
         finBloque = Math.floorDiv(hasta, HORA) * HORA + HORA;
         for (DatosRed disponible : red.consultar(fecha, inicioBloque - HORA, finBloque)) {
@@ -134,7 +139,7 @@ public class RutasCombinadasService {
                 agregarRed(datos, novedades, fecha, paradas, publicados, actualizados, cambios);
             }
         }
-        return new Contexto(fecha, desde, limite, hasta, directo, origen, destino, new ParadasCercanas(paradas),
+        return new Contexto(fecha, desde, limite, hasta, directo, salidaInmediata, origen, destino, new ParadasCercanas(paradas),
                 publicados, actualizados, cambios, redesSinHorarios);
     }
 
@@ -172,7 +177,8 @@ public class RutasCombinadasService {
 
         origen = accesos(contexto.redPeatonal, contexto.origen);
         destino = accesos(contexto.redPeatonal, contexto.destino);
-        solucion = buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.limite, true);
+        solucion = contexto.salidaInmediata ? null
+                : buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.limite, true);
         if (solucion == null || solucion.momento() < contexto.desde) {
             solucion = buscador.buscar(viajes, contexto.redPeatonal, origen, destino, contexto.desde, false);
             if (solucion != null && solucion.momento() > contexto.hasta) {
@@ -329,7 +335,7 @@ public class RutasCombinadasService {
         salida = agregarInicio(etapas, contexto, solucion, reanudacion);
         llegada = agregarEtapas(etapas, solucion, contexto, reanudacion);
         return new RutaCombinada(hora(contexto, salida), hora(contexto, llegada), List.copyOf(etapas), aviso,
-                reanudacion != null, contexto.directo, llegada <= contexto.limite, contexto.redesSinHorarios);
+                reanudacion != null, contexto.directo, contexto.salidaInmediata || llegada <= contexto.limite, contexto.redesSinHorarios);
     }
 
     private int agregarInicio(List<Etapa> etapas, Contexto contexto, BuscadorConexiones.Solucion solucion,
@@ -413,7 +419,7 @@ public class RutasCombinadasService {
         return contexto.fecha.atStartOfDay().plusSeconds(segundos);
     }
 
-    private record Contexto(LocalDate fecha, int desde, int limite, int hasta, boolean directo, UbicacionTransporte origen,
+    private record Contexto(LocalDate fecha, int desde, int limite, int hasta, boolean directo, boolean salidaInmediata, UbicacionTransporte origen,
                             UbicacionTransporte destino, ParadasCercanas redPeatonal, List<ViajeRuta> publicados,
                             List<ViajeRuta> actualizados, Map<String, ViajeRuta> cambios, List<String> redesSinHorarios) {
     }
