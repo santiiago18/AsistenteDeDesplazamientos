@@ -18,4 +18,6 @@ public class MovilidadApplication {
     public CommandLineRunner iniciarDatos(DatosIniciales datosIniciales) {
         return argumentos -> datosIniciales.cargar();
     }
+
+    
 }
