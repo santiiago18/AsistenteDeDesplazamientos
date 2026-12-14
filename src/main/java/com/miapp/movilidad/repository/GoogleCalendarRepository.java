@@ -2,6 +2,7 @@ package com.miapp.movilidad.repository;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -106,7 +107,7 @@ public class GoogleCalendarRepository {
                 .queryParam("orderBy", "startTime").queryParam("showDeleted", false)
                 .queryParam("maxResults", 250).queryParam("timeMin", desde.toString())
                 .queryParam("timeMax", hasta.toString())
-                .queryParam("fields", "nextPageToken,items(id,summary,location,start(dateTime),status)");
+                .queryParam("fields", "nextPageToken,items(id,summary,location,start(dateTime,date),status)");
         if (!pagina.isBlank()) {
             uri.queryParam("pageToken", pagina);
         }
@@ -120,13 +121,21 @@ public class GoogleCalendarRepository {
 
     private void agregar(List<EventoGoogle> eventos, JsonNode evento, Instant desde, Instant hasta) {
         String inicio;
+        String fecha;
         Instant instante;
 
         inicio = evento.path("start").path("dateTime").asText();
-        if (!inicio.isBlank() && !"cancelled".equals(evento.path("status").asText())) {
+        fecha = evento.path("start").path("date").asText();
+        if (!"cancelled".equals(evento.path("status").asText())) {
             try {
-                instante = OffsetDateTime.parse(inicio).toInstant();
-                if (!instante.isBefore(desde) && instante.isBefore(hasta)) {
+                if (!inicio.isBlank()) {
+                    instante = OffsetDateTime.parse(inicio).toInstant();
+                } else if (!fecha.isBlank()) {
+                    instante = LocalDate.parse(fecha).atStartOfDay(reloj.getZone()).toInstant();
+                } else {
+                    instante = null;
+                }
+                if (instante != null && !instante.isBefore(desde) && instante.isBefore(hasta)) {
                     eventos.add(new EventoGoogle(evento.path("id").asText(), evento.path("summary").asText("Evento"),
                             evento.path("location").asText(), instante.atZone(reloj.getZone()).toLocalDateTime()));
                 }
