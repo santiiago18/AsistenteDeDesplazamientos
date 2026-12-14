@@ -114,3 +114,7 @@ CREATE TABLE IF NOT EXISTS vinculo_google_calendar (
     version BIGINT NOT NULL,
     INDEX idx_google_proxima (proxima)
 ) ENGINE=InnoDB;
+
+-- Amplía la columna en bases existentes, donde pudo haberse creado con un tipo más pequeño.
+ALTER TABLE vinculo_google_calendar
+    MODIFY COLUMN agenda LONGTEXT NULL;
