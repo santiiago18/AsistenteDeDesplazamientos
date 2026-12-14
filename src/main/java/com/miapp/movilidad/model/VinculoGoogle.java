@@ -29,6 +29,8 @@ public class VinculoGoogle {
     private Instant sincronizada;
     @Column(nullable = false)
     private boolean reautorizar;
+    @Column(nullable = false)
+    private boolean permisoEscritura;
     @Column(length = 180)
     private String aviso;
     @Version
@@ -59,6 +61,7 @@ public class VinculoGoogle {
     }
 
     public void guardarOrigen(String origen) { this.origen = origen; }
+    public void concederPermisoEscritura() { permisoEscritura = true; }
     public void renovarCredencial(String cifrada) { credencial = cifrada; }
     public String getId() { return id; }
     public String getCredencial() { return credencial; }
@@ -66,6 +69,7 @@ public class VinculoGoogle {
     public Instant getVence() { return vence; }
     public Instant getSincronizada() { return sincronizada; }
     public boolean isReautorizar() { return reautorizar; }
+    public boolean tienePermisoEscritura() { return permisoEscritura; }
     public String getAviso() { return aviso; }
     public String getOrigen() { return origen; }
 }

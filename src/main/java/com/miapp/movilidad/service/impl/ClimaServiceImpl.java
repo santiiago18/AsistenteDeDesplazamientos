@@ -3,6 +3,7 @@ package com.miapp.movilidad.service.impl;
 import com.miapp.movilidad.dto.ClimaDTO;
 import com.miapp.movilidad.repository.ClimaApiRepository;
 import com.miapp.movilidad.service.ClimaService;
+import java.time.LocalDateTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -34,5 +35,16 @@ public class ClimaServiceImpl implements ClimaService {
             LOG.warn("Open-Meteo no pudo devolver el clima ({}).", excepcion.getClass().getSimpleName());
         }
         return clima;
+    }
+
+    @Override
+    public com.miapp.movilidad.repository.ClimaApiRepository.Pronostico consultarPronostico(
+            Double latitud, Double longitud, LocalDateTime desde, LocalDateTime hasta) {
+        try {
+            return repositorio.consultarPronostico(latitud, longitud, desde, hasta);
+        } catch (RestClientException | java.time.DateTimeException excepcion) {
+            LOG.warn("Open-Meteo no pudo devolver el pronóstico ({}).", excepcion.getClass().getSimpleName());
+            return null;
+        }
     }
 }

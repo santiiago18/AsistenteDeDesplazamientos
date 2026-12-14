@@ -41,6 +41,8 @@ En **Agenda** crea una cita con un trayecto guardado y su fecha y hora de llegad
 
 ## Rutas combinadas
 
+Cada alternativa muestra un nivel orientativo de riesgo según el pronóstico horario de lluvia, la referencia de tráfico por carretera de TomTom (si se configura `TOMTOM_API_KEY`), la certeza del horario publicado, los transbordos y las actualizaciones disponibles de Cercanías. El nivel no es una probabilidad estadística de llegar tarde. Las incidencias en directo integradas se limitan a Cercanías Renfe; Metro y autobuses usan horarios publicados.
+
 En **Buscar ruta** escribe un lugar, una localidad o una dirección y elige una sugerencia. Puedes pulsar **Salir ahora** o indicar una hora objetivo. El buscador selecciona las paradas cercanas, consulta los calendarios de todas las redes cargadas y reserva un margen en los transbordos. Los tiempos a pie se estiman por distancia entre puntos. Los trayectos guardados y las citas rellenan los datos al pulsar **Buscar otras combinaciones**.
 
 Las búsquedas geográficas usan CartoCiudad (IGN) y referencias locales. La UAX de Villanueva está referenciada por su [campus oficial](https://www.uax.com/campus-y-residencias/campus-villanueva-de-la-canada) y el centro de Sevilla la Nueva por [PARES](https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/75055/imprimir).
@@ -55,8 +57,8 @@ El GTFS de Metro incluye frecuencias orientativas, pero su calendario publicado 
 2. Configura la pantalla de consentimiento para vuestra prueba. Si usas un proyecto externo en pruebas, añade las cuentas de los tres miembros como usuarios de prueba.
 3. Crea un cliente OAuth del tipo **Aplicación web**. En **URI de redireccionamiento autorizados**, registra `http://127.0.0.1:8080/agenda/google/callback`.
 4. En la configuración de ejecución de IntelliJ añade `GOOGLE_CALENDAR_CLIENT_ID` y `GOOGLE_CALENDAR_CLIENT_SECRET` como variables de entorno. Si usas otro host o puerto, registra esa misma URI en Google y define también `GOOGLE_CALENDAR_REDIRECT_URI`. Abre la aplicación con el mismo host del callback.
-5. Abre **Agenda → Google Calendar → Conectar Google Calendar**, concede acceso de lectura al calendario principal y elige tu origen habitual.
+5. Abre **Agenda → Google Calendar → Conectar Google Calendar** y autoriza la lectura del calendario principal y la creación de eventos. El permiso permite crear recordatorios de salida desde los resultados de rutas.
 
-La aplicación consulta los próximos 14 días cada 15 minutos mientras está en marcha. Usa la ubicación de los eventos con hora para preparar el próximo viaje. Cuando el lugar es ambiguo, se puede seleccionar el destino en el buscador. El vínculo de cada navegador, las credenciales de sincronización y los datos del calendario se gestionan localmente con la base de datos. El secreto de cliente se configura fuera de Git.
+La aplicación consulta los próximos 14 días cada 15 minutos mientras está en marcha. Usa la ubicación de los eventos con hora para preparar el próximo viaje. Cuando el lugar es ambiguo, se puede seleccionar el destino en el buscador. En **Buscar ruta**, cada alternativa permite crear en el calendario principal un evento desde la salida hasta la llegada, con un aviso emergente 10 minutos antes. Los vínculos del navegador, credenciales de sincronización y datos del calendario se gestionan localmente con la base de datos. El secreto de cliente se configura fuera de Git. Las cuentas conectadas antes del permiso de escritura deben volver a autorizar Google Calendar.
 
 Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y teselas de OpenStreetMap sin clave de API, con selector entre el mapa de calles y el estilo Humanitario. Las líneas de Metro se dibujan con sus colores identificativos.

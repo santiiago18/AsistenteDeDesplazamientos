@@ -110,6 +110,7 @@ CREATE TABLE IF NOT EXISTS vinculo_google_calendar (
     proxima DATETIME(6) NOT NULL,
     sincronizada DATETIME(6),
     reautorizar BOOLEAN NOT NULL,
+    permiso_escritura BOOLEAN NOT NULL DEFAULT FALSE,
     aviso VARCHAR(180),
     version BIGINT NOT NULL,
     INDEX idx_google_proxima (proxima)

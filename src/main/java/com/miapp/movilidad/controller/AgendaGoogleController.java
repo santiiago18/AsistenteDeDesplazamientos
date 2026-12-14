@@ -1,7 +1,10 @@
 package com.miapp.movilidad.controller;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import com.miapp.movilidad.dto.BusquedaRutaFormulario;
 import com.miapp.movilidad.dto.EventoGoogle;
@@ -24,6 +27,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.servlet.view.RedirectView;
@@ -136,6 +140,39 @@ public class AgendaGoogleController {
         return "redirect:/agenda/google";
     }
 
+    @PostMapping("/recordatorio")
+    public String crearRecordatorio(@RequestParam String csrfGoogle,
+                                    @RequestParam String origen, @RequestParam double origenLat,
+                                    @RequestParam double origenLon, @RequestParam String destino,
+                                    @RequestParam double destinoLat, @RequestParam double destinoLon,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime inicio,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime fin,
+                                    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime llegadaObjetivo,
+                                    @RequestParam(defaultValue = "0") int transbordos,
+                                    @RequestParam(defaultValue = "false") boolean salirAhora,
+                                    @CookieValue(name = COOKIE, required = false) String navegador,
+                                    HttpSession sesion, RedirectAttributes redireccion) {
+        validarCsrf(csrfGoogle, sesion);
+        redireccionarBusqueda(redireccion, origen, origenLat, origenLon, destino, destinoLat, destinoLon,
+                llegadaObjetivo, salirAhora);
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        if (origen.isBlank() || destino.isBlank() || origen.length() > 180 || destino.length() > 180
+                || !puntoValido(origenLat, origenLon) || !puntoValido(destinoLat, destinoLon)
+                || transbordos < 0 || transbordos > 20 || inicio.isBefore(ahora.minusMinutes(10))
+                || inicio.isAfter(ahora.plusDays(14)) || !fin.isAfter(inicio)
+                || Duration.between(inicio, fin).toMinutes() > 720) {
+            redireccion.addFlashAttribute("error", "No se pudo guardar: revisa la hora y los puntos del viaje.");
+        } else {
+            try {
+                agenda.crearRecordatorio(navegador, origen.strip(), destino.strip(), inicio, fin, transbordos);
+                redireccion.addFlashAttribute("mensaje", "Recordatorio añadido a Google Calendar: aviso emergente 10 minutos antes.");
+            } catch (GoogleCalendarException excepcion) {
+                redireccion.addFlashAttribute("error", excepcion.getMessage());
+            }
+        }
+        return "redirect:/rutas";
+    }
+
     @PostMapping("/desconectar")
     public String desconectar(@RequestParam String csrfGoogle, HttpSession sesion,
                               @CookieValue(name = COOKIE, required = false) String navegador,
@@ -205,6 +242,25 @@ public class AgendaGoogleController {
         }
     }
 
+    private boolean puntoValido(double latitud, double longitud) {
+        return Double.isFinite(latitud) && Double.isFinite(longitud)
+                && Math.abs(latitud) <= 85 && Math.abs(longitud) <= 180;
+    }
+
+    private void redireccionarBusqueda(RedirectAttributes redireccion, String origen, double origenLat,
+                                       double origenLon, String destino, double destinoLat, double destinoLon,
+                                       LocalDateTime llegada, boolean salirAhora) {
+        redireccion.addAttribute("origen", origen);
+        redireccion.addAttribute("origenLat", origenLat);
+        redireccion.addAttribute("origenLon", origenLon);
+        redireccion.addAttribute("destino", destino);
+        redireccion.addAttribute("destinoLat", destinoLat);
+        redireccion.addAttribute("destinoLon", destinoLon);
+        redireccion.addAttribute("llegada", llegada.format(DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm")));
+        redireccion.addAttribute("salirAhora", salirAhora);
+        redireccion.addAttribute("calcular", true);
+    }
+
     private String csrf(HttpSession sesion) {
         String valor;
 
@@ -223,9 +279,12 @@ public class AgendaGoogleController {
     }
 
     private void guardarCookie(HttpServletResponse respuesta, String valor, boolean seguro, boolean borrar) {
-        respuesta.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, valor)
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, "")
                 .httpOnly(true).secure(seguro).sameSite("Lax").path("/agenda/google")
-                .maxAge(borrar ? java.time.Duration.ZERO : AgendaGoogleService.DURACION_VINCULO).build().toString());
+                .maxAge(Duration.ZERO).build().toString());
+        respuesta.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, valor)
+                .httpOnly(true).secure(seguro).sameSite("Lax").path("/")
+                .maxAge(borrar ? Duration.ZERO : AgendaGoogleService.DURACION_VINCULO).build().toString());
     }
 
     private record Solicitud(String estado, String verificador, Instant vence) {

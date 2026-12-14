@@ -7,7 +7,11 @@ public record RutaCombinada(LocalDateTime salida, LocalDateTime llegada, List<Et
                             boolean seguimiento, boolean consultarEnDirecto, boolean aTiempo,
                             List<String> redesSinHorarios, List<Opcion> opciones) {
     public record Opcion(LocalDateTime salida, LocalDateTime llegada, List<Etapa> etapas, int duracionMinutos,
-                         int transbordos, int caminataMetros, boolean aTiempo) {
+                         int transbordos, int caminataMetros, boolean aTiempo, IndicadorRiesgo riesgo) {
+    }
+
+    public record IndicadorRiesgo(String nivel, Integer probabilidadLluvia, Integer retrasoTraficoMinutos,
+                                  Integer duracionCocheMinutos, boolean traficoConfigurado, List<String> factores) {
     }
 
     public record Coordenada(String nombre, double latitud, double longitud) {

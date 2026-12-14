@@ -10,6 +10,8 @@ import com.miapp.movilidad.service.DatoIncorrectoException;
 import com.miapp.movilidad.service.TrayectoService;
 import com.miapp.movilidad.service.impl.RutasCombinadasService;
 import com.miapp.movilidad.service.impl.LugaresService;
+import com.miapp.movilidad.service.impl.AgendaGoogleService;
+import com.miapp.movilidad.service.impl.CustodiaGoogle;
 import com.miapp.movilidad.service.impl.UbicacionesTransporteService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,28 +20,38 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.CookieValue;
+import jakarta.servlet.http.HttpSession;
 
 @Controller
 public class RutasCombinadasController {
+    private static final String GOOGLE_CSRF = "google.csrf";
     private final RutasCombinadasService rutas;
     private final UbicacionesTransporteService ubicaciones;
     private final LugaresService lugares;
     private final TrayectoService trayectos;
     private final Clock reloj;
+    private final AgendaGoogleService agendaGoogle;
+    private final CustodiaGoogle custodiaGoogle;
 
     public RutasCombinadasController(RutasCombinadasService rutas, UbicacionesTransporteService ubicaciones,
-                                     TrayectoService trayectos, Clock reloj, LugaresService lugares) {
+                                     TrayectoService trayectos, Clock reloj, LugaresService lugares,
+                                     AgendaGoogleService agendaGoogle, CustodiaGoogle custodiaGoogle) {
         this.rutas = rutas;
         this.ubicaciones = ubicaciones;
         this.trayectos = trayectos;
         this.reloj = reloj;
         this.lugares = lugares;
+        this.agendaGoogle = agendaGoogle;
+        this.custodiaGoogle = custodiaGoogle;
     }
 
     @GetMapping("/rutas")
     public String buscar(@ModelAttribute("busqueda") BusquedaRutaFormulario formulario, BindingResult errores,
                           @RequestParam(required = false) Long trayecto,
-                          @RequestParam(defaultValue = "false") boolean calcular, Model modelo) {
+                          @RequestParam(defaultValue = "false") boolean calcular, Model modelo,
+                          @CookieValue(name = "agenda_google", required = false) String navegador,
+                          HttpSession sesion) {
         if (trayecto != null && !errores.hasErrors()) {
             cargarTrayecto(formulario, trayectos.obtener(trayecto));
             calcular = true;
@@ -57,6 +69,10 @@ public class RutasCombinadasController {
         if (!calcular && formulario.getLlegada() == null) {
             formulario.setLlegada(LocalDateTime.now(reloj).plusHours(1).withSecond(0).withNano(0));
         }
+        AgendaGoogleService.Vista google = agendaGoogle.consultar(navegador);
+        modelo.addAttribute("googleConectado", google.conectado() && !google.reautorizar());
+        modelo.addAttribute("googleNecesitaReautorizar", google.conectado() && google.reautorizar());
+        modelo.addAttribute("csrfGoogle", csrfGoogle(sesion));
         return "rutas-combinadas";
     }
 
@@ -88,5 +104,14 @@ public class RutasCombinadasController {
             }
             formulario.setLlegada(objetivo);
         }
+    }
+
+    private String csrfGoogle(HttpSession sesion) {
+        String valor = (String) sesion.getAttribute(GOOGLE_CSRF);
+        if (valor == null) {
+            valor = custodiaGoogle.nuevoIdentificador();
+            sesion.setAttribute(GOOGLE_CSRF, valor);
+        }
+        return valor;
     }
 }

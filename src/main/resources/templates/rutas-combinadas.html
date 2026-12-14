@@ -4,6 +4,7 @@
 <body>
 <nav th:replace="~{fragments :: navegacion}"></nav>
 <main class="container py-4 ruta-page">
+    <div th:replace="~{fragments :: mensajes}"></div>
     <header class="ruta-hero">
         <div>
             <p class="ruta-eyebrow">PLANIFICADOR MULTIMODAL</p>
@@ -56,7 +57,7 @@
             <button type="button" class="btn btn-link px-0" id="intercambiar-puntos">↕ Intercambiar origen y destino</button>
             <div class="d-flex flex-wrap gap-2">
                 <button type="submit" name="salirAhora" value="true" class="btn btn-primary btn-lg" formnovalidate>Salir ahora <span aria-hidden="true">→</span></button>
-                <button type="submit" class="btn btn-outline-primary btn-lg">Buscar para esa hora</button>
+                <button type="submit" name="calcular" value="true" class="btn btn-outline-primary btn-lg">Buscar para esa hora</button>
             </div>
         </div>
     </form>
@@ -110,6 +111,43 @@
                             <span th:text="|${opcion.caminataMetros} m a pie|">350 m a pie</span>
                             <span th:if="${!opcion.aTiempo}" class="text-warning-emphasis">Llega después de la hora</span>
                         </div>
+                        <div class="ruta-riesgo" th:classappend="${opcion.riesgo.nivel == 'ALTO' ? ' riesgo-alto' : (opcion.riesgo.nivel == 'MODERADO' ? ' riesgo-moderado' : (opcion.riesgo.nivel == 'BAJO' ? ' riesgo-bajo' : ' riesgo-parcial'))}">
+                            <div class="ruta-riesgo-cabecera">
+                                <strong>Riesgo orientativo: <span th:text="${opcion.riesgo.nivel}">BAJO</span></strong>
+                                <span th:if="${opcion.riesgo.probabilidadLluvia != null}"
+                                      th:text="|Lluvia: ${opcion.riesgo.probabilidadLluvia}%|">Lluvia: 20%</span>
+                                <span th:if="${opcion.riesgo.duracionCocheMinutos != null}"
+                                      th:text="|TomTom · coche a la salida: ${opcion.riesgo.duracionCocheMinutos} min; +${opcion.riesgo.retrasoTraficoMinutos == null ? 0 : opcion.riesgo.retrasoTraficoMinutos} min por tráfico|">TomTom · coche a la salida: 30 min; +0 min por tráfico</span>
+                                <span th:if="${opcion.riesgo.duracionCocheMinutos == null && !opcion.riesgo.traficoConfigurado}">Tráfico TomTom sin configurar</span>
+                                <span th:if="${opcion.riesgo.duracionCocheMinutos == null && opcion.riesgo.traficoConfigurado}">Tráfico sin datos</span>
+                                <span th:if="${opcion.riesgo.probabilidadLluvia == null}">Pronóstico de lluvia no disponible</span>
+                            </div>
+                            <ul>
+                                <li th:each="factor : ${opcion.riesgo.factores}" th:text="${factor}">Factor de riesgo</li>
+                            </ul>
+                        </div>
+                        <form th:if="${googleConectado}" method="post" th:action="@{/agenda/google/recordatorio}"
+                              class="ruta-recordatorio">
+                            <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                            <input type="hidden" name="origen" th:value="${busqueda.origen}">
+                            <input type="hidden" name="origenLat" th:value="${busqueda.origenLat}">
+                            <input type="hidden" name="origenLon" th:value="${busqueda.origenLon}">
+                            <input type="hidden" name="destino" th:value="${busqueda.destino}">
+                            <input type="hidden" name="destinoLat" th:value="${busqueda.destinoLat}">
+                            <input type="hidden" name="destinoLon" th:value="${busqueda.destinoLon}">
+                            <input type="hidden" name="inicio" th:value="${#temporals.format(opcion.salida,'yyyy-MM-dd''T''HH:mm')}">
+                            <input type="hidden" name="fin" th:value="${#temporals.format(opcion.llegada,'yyyy-MM-dd''T''HH:mm')}">
+                            <input type="hidden" name="llegadaObjetivo" th:value="${#temporals.format(busqueda.llegada != null ? busqueda.llegada : opcion.llegada,'yyyy-MM-dd''T''HH:mm')}">
+                            <input type="hidden" name="salirAhora" th:value="${busqueda.salirAhora}">
+                            <input type="hidden" name="transbordos" th:value="${opcion.transbordos}">
+                            <button class="btn btn-sm btn-outline-primary">Añadir recordatorio a Google Calendar</button>
+                            <span class="small text-secondary">Aviso emergente 10 minutos antes</span>
+                        </form>
+                        <div th:if="${!googleConectado}" class="ruta-recordatorio">
+                            <p class="small text-secondary mb-2" th:text="${googleNecesitaReautorizar ? 'Google necesita que vuelvas a autorizar el permiso para crear recordatorios.' : 'Conecta Google Calendar para guardar este viaje y recibir un recordatorio.'}"></p>
+                            <a class="btn btn-sm btn-outline-primary" th:href="@{/agenda/google}"
+                               th:text="${googleNecesitaReautorizar ? 'Autorizar Google Calendar' : 'Conectar Google Calendar'}"></a>
+                        </div>
                         <details class="ruta-opcion-detalle" th:open="${indice.index == 0}">
                             <summary>Ver pasos del itinerario</summary>
                             <ol class="ruta-pasos">
@@ -157,6 +195,7 @@
                     <p class="small text-secondary mb-0 mt-3">El trazado entre paradas es esquemático. Los tramos a pie se estiman por distancia.</p>
                 </aside>
             </div>
+            <p class="ruta-riesgo-nota">Estimación orientativa, no es una probabilidad calibrada de llegar tarde. La lluvia usa el pronóstico de Open-Meteo; el tráfico de TomTom es una referencia por carretera y puede no representar el retraso del transporte público. Los avisos en tiempo real disponibles aquí cubren Cercanías Renfe; Metro y autobuses no tienen incidencias en directo integradas.</p>
         </th:block>
         <div th:if="${ruta.llegada == null}" class="ruta-sin-opciones">
             <span class="ruta-sin-opciones-icono">⌕</span>

@@ -2,6 +2,9 @@ package com.miapp.movilidad.repository;
 
 import com.miapp.movilidad.dto.TraficoDTO;
 import com.miapp.movilidad.model.Trayecto;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.client.RestClient;
@@ -33,4 +36,16 @@ public class TraficoApiRepository {
         }
         return respuesta;
     }
+
+    public TraficoDTO consultar(Double latOrigen, Double lonOrigen, Double latDestino, Double lonDestino,
+                                LocalDateTime salida) {
+        if (clave.isBlank()) return null;
+        String departAt = salida.atZone(ZoneId.of("Europe/Madrid")).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME);
+        return cliente.get().uri(url + "/{latOrigen},{lonOrigen}:{latDestino},{lonDestino}/json"
+                        + "?traffic=true&departAt={salida}&key={clave}",
+                latOrigen, lonOrigen, latDestino, lonDestino, departAt, clave)
+                .retrieve().body(TraficoDTO.class);
+    }
+
+    public boolean configurado() { return !clave.isBlank(); }
 }

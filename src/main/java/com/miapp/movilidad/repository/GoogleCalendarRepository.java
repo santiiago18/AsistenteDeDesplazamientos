@@ -7,6 +7,8 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.miapp.movilidad.dto.EventoGoogle;
 import com.miapp.movilidad.service.GoogleCalendarException;
@@ -22,7 +24,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Repository
 public class GoogleCalendarRepository {
-    private static final String ALCANCE = "https://www.googleapis.com/auth/calendar.events.readonly";
+    private static final String ALCANCE = "https://www.googleapis.com/auth/calendar.events";
     private static final String API = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
     private final RestClient cliente;
     private final Clock reloj;
@@ -97,6 +99,33 @@ public class GoogleCalendarRepository {
             throw new GoogleCalendarException("Google Calendar no está disponible en este momento.", false);
         }
         throw new GoogleCalendarException("El calendario supera el límite de eventos de la consulta.", false);
+    }
+
+    public void crearRecordatorio(String acceso, String titulo, String descripcion, String ubicacion,
+                                  String inicio, String fin, String zona) {
+        Map<String, Object> cuerpo = Map.of(
+                "summary", titulo,
+                "description", descripcion,
+                "location", ubicacion,
+                "start", Map.of("dateTime", inicio, "timeZone", zona),
+                "end", Map.of("dateTime", fin, "timeZone", zona),
+                "reminders", Map.of("useDefault", false,
+                        "overrides", List.of(Map.of("method", "popup", "minutes", 10))));
+        try {
+            cliente.post().uri(API).headers(cabeceras -> cabeceras.setBearerAuth(acceso))
+                    .contentType(MediaType.APPLICATION_JSON).body(cuerpo).retrieve().toBodilessEntity();
+        } catch (RestClientResponseException excepcion) {
+            String cuerpoError = excepcion.getResponseBodyAsString();
+            String cuerpoNormalizado = cuerpoError.toLowerCase(Locale.ROOT);
+            boolean permisosInsuficientes = excepcion.getStatusCode().value() == 403
+                    && (cuerpoNormalizado.contains("insufficient") || cuerpoNormalizado.contains("scope"));
+            throw new GoogleCalendarException(permisosInsuficientes
+                    ? "Vuelve a autorizar Google Calendar para permitir crear recordatorios."
+                    : "Google Calendar no pudo guardar el recordatorio.",
+                    excepcion.getStatusCode().value() == 401 || permisosInsuficientes);
+        } catch (RestClientException excepcion) {
+            throw new GoogleCalendarException("No se pudo contactar con Google Calendar.", false);
+        }
     }
 
     private JsonNode consultarPagina(String acceso, Instant desde, Instant hasta, String pagina) {

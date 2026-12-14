@@ -12,10 +12,10 @@
     <section class="panel mb-3">
         <p th:unless="${configurado}" class="mb-0">Falta configurar el cliente OAuth de Google Calendar en esta instalación.</p>
         <th:block th:if="${configurado}">
-            <p th:if="${!google.conectado || google.reautorizar}">Autoriza la lectura de tu calendario principal para preparar los próximos viajes. Las direcciones se pueden resolver con el servicio del IGN.</p>
+            <p th:if="${!google.conectado || google.reautorizar}">Autoriza la lectura del calendario principal y la creación de recordatorios para preparar tus viajes.</p>
             <form th:if="${!google.conectado || google.reautorizar}" method="post" th:action="@{/agenda/google/conectar}">
                 <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
-                <button class="btn btn-primary" th:text="${google.reautorizar ? 'Volver a autorizar' : 'Conectar Google Calendar'}"></button>
+                <button class="btn btn-primary" th:text="${google.reautorizar ? 'Autorizar Google Calendar' : 'Conectar Google Calendar'}"></button>
             </form>
             <th:block th:if="${google.conectado}">
                 <p th:if="${google.sincronizada}" class="small text-secondary"

@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClientException;
+import java.time.LocalDateTime;
 
 @Service
 public class TraficoServiceImpl implements TraficoService {
@@ -34,4 +35,20 @@ public class TraficoServiceImpl implements TraficoService {
         }
         return resumen;
     }
+
+    @Override
+    public TraficoDTO.Resumen consultar(Double latOrigen, Double lonOrigen, Double latDestino, Double lonDestino,
+                                        LocalDateTime salida) {
+        try {
+            TraficoDTO respuesta = repositorio.consultar(latOrigen, lonOrigen, latDestino, lonDestino, salida);
+            return respuesta != null && respuesta.getRoutes() != null && !respuesta.getRoutes().isEmpty()
+                    ? respuesta.getRoutes().get(0).getSummary() : null;
+        } catch (RestClientException excepcion) {
+            LOG.warn("TomTom no pudo estimar el tráfico para la ruta ({}).", excepcion.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    @Override
+    public boolean configurado() { return repositorio.configurado(); }
 }

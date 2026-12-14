@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -66,6 +67,7 @@ public class AgendaGoogleService {
         id = custodia.huella(navegador);
         vinculo = new VinculoGoogle(id, custodia.cifrar(id + ":token", tokens.refresh()), ahora,
                 ahora.plus(DURACION_VINCULO));
+        vinculo.concederPermisoEscritura();
         previo = buscarVinculo(anterior);
         if (previo != null) {
             copiarOrigen(previo, vinculo);
@@ -88,7 +90,11 @@ public class AgendaGoogleService {
         ultimo = vinculo.getSincronizada() == null ? null
                 : LocalDateTime.ofInstant(vinculo.getSincronizada(), reloj.getZone());
         try {
-            return new Vista(true, vinculo.isReautorizar(), vinculo.getAviso(), ultimo,
+            boolean reautorizar = vinculo.isReautorizar() || !vinculo.tienePermisoEscritura();
+            String aviso = !vinculo.tienePermisoEscritura()
+                    ? "Vuelve a autorizar Google Calendar para permitir crear recordatorios."
+                    : vinculo.getAviso();
+            return new Vista(true, reautorizar, aviso, ultimo,
                     leerEventos(vinculo), leerOrigen(vinculo));
         } catch (IllegalArgumentException | IllegalStateException excepcion) {
             return new Vista(true, true, "Vuelve a autorizar Google Calendar.", ultimo, List.of(), null);
@@ -104,6 +110,45 @@ public class AgendaGoogleService {
             throw new GoogleCalendarException("Conecta Google Calendar para guardar el origen habitual.", true);
         }
         vinculo.guardarOrigen(cifrar(vinculo.getId() + ":origen", ubicacion));
+    }
+
+    @Transactional
+    public synchronized void crearRecordatorio(String navegador, String origen, String destino,
+                                                LocalDateTime salida, LocalDateTime llegada,
+                                                int transbordos) {
+        VinculoGoogle vinculo = buscarVinculo(navegador);
+        Instant ahora = reloj.instant();
+        if (vinculo == null) {
+            throw new GoogleCalendarException("Conecta Google Calendar para guardar el recordatorio.", true);
+        }
+        if (!vinculo.tienePermisoEscritura()) {
+            vinculo.registrarFallo("Vuelve a autorizar Google Calendar para permitir crear recordatorios.", true,
+                    ahora.plus(INTERVALO));
+            throw new GoogleCalendarException("Vuelve a autorizar Google Calendar para permitir crear recordatorios.", true);
+        }
+        try {
+            String refresh = custodia.descifrar(vinculo.getId() + ":token", vinculo.getCredencial());
+            GoogleCalendarRepository.Tokens tokens = google.renovar(refresh);
+            if (!tokens.refresh().isBlank()) {
+                vinculo.renovarCredencial(custodia.cifrar(vinculo.getId() + ":token", tokens.refresh()));
+            }
+            String titulo = "Desplazamiento: " + origen + " → " + destino;
+            String descripcion = "Salida prevista: " + salida.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                    + "\nLlegada prevista: " + llegada.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                    + "\nDuración aproximada: " + Duration.between(salida, llegada).toMinutes() + " min"
+                    + "\nTransbordos: " + transbordos;
+            google.crearRecordatorio(tokens.acceso(), titulo, descripcion, origen,
+                    salida.atZone(reloj.getZone()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+                    llegada.atZone(reloj.getZone()).format(DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+                    reloj.getZone().getId());
+            actualizar(vinculo, tokens, ahora);
+        } catch (GoogleCalendarException excepcion) {
+            vinculo.registrarFallo(excepcion.getMessage(), excepcion.requiereReconectar(), ahora.plus(INTERVALO));
+            throw excepcion;
+        } catch (IllegalArgumentException | IllegalStateException excepcion) {
+            vinculo.registrarFallo("Vuelve a autorizar Google Calendar.", true, ahora.plus(INTERVALO));
+            throw new GoogleCalendarException("Vuelve a autorizar Google Calendar.", true);
+        }
     }
 
     @Transactional

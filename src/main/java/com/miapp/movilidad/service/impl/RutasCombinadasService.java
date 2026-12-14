@@ -18,6 +18,9 @@ import com.miapp.movilidad.dto.RutaCombinada;
 import com.miapp.movilidad.dto.RutaCombinada.Etapa;
 import com.miapp.movilidad.dto.RutaCombinada.Opcion;
 import com.miapp.movilidad.dto.RutaCombinada.Coordenada;
+import com.miapp.movilidad.dto.RutaCombinada.IndicadorRiesgo;
+import com.miapp.movilidad.dto.TraficoDTO;
+import com.miapp.movilidad.repository.ClimaApiRepository;
 import com.miapp.movilidad.dto.UbicacionTransporte;
 import com.miapp.movilidad.repository.gtfs.ActualizacionesRenfeRepository;
 import com.miapp.movilidad.repository.gtfs.DatosRed;
@@ -27,6 +30,8 @@ import com.miapp.movilidad.repository.gtfs.RedGtfs;
 import com.miapp.movilidad.repository.gtfs.RedTransporteRepository;
 import com.miapp.movilidad.repository.gtfs.ViajeRed;
 import com.miapp.movilidad.service.DatoIncorrectoException;
+import com.miapp.movilidad.service.ClimaService;
+import com.miapp.movilidad.service.TraficoService;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -39,14 +44,19 @@ public class RutasCombinadasService {
     private final AjustesRenfe ajustes;
     private final BuscadorConexiones buscador;
     private final Clock reloj;
+    private final ClimaService clima;
+    private final TraficoService trafico;
 
     public RutasCombinadasService(RedTransporteRepository red, ActualizacionesRenfeRepository actualizaciones,
-                                 AjustesRenfe ajustes, BuscadorConexiones buscador, Clock reloj) {
+                                 AjustesRenfe ajustes, BuscadorConexiones buscador, Clock reloj,
+                                 ClimaService clima, TraficoService trafico) {
         this.red = red;
         this.actualizaciones = actualizaciones;
         this.ajustes = ajustes;
         this.buscador = buscador;
         this.reloj = reloj;
+        this.clima = clima;
+        this.trafico = trafico;
     }
 
     public RutaCombinada buscar(BusquedaRutaFormulario formulario) {
@@ -409,6 +419,7 @@ public class RutasCombinadasService {
         int vehiculos;
         int metros;
         int duracion;
+        IndicadorRiesgo riesgo;
 
         etapas = new ArrayList<>();
         salida = agregarInicio(etapas, contexto, solucion, reanudacion);
@@ -416,8 +427,76 @@ public class RutasCombinadasService {
         vehiculos = (int) etapas.stream().filter(etapa -> etapa.fuente() != null).count();
         metros = metrosCaminando(contexto, solucion, reanudacion);
         duracion = Math.max(0, (int) Duration.between(hora(contexto, salida), hora(contexto, llegada)).toMinutes());
+        riesgo = analizarRiesgo(contexto, etapas, hora(contexto, salida), hora(contexto, llegada),
+                Math.max(0, vehiculos - 1), metros);
         return new Opcion(hora(contexto, salida), hora(contexto, llegada), List.copyOf(etapas), duracion,
-                Math.max(0, vehiculos - 1), metros, contexto.salidaInmediata || llegada <= contexto.limite);
+                Math.max(0, vehiculos - 1), metros, contexto.salidaInmediata || llegada <= contexto.limite, riesgo);
+    }
+
+    private IndicadorRiesgo analizarRiesgo(Contexto contexto, List<Etapa> etapas, LocalDateTime salida,
+                                            LocalDateTime llegada, int transbordos, int caminataMetros) {
+        List<String> factores = new ArrayList<>();
+        double lat = (contexto.origen.latitud() + contexto.destino.latitud()) / 2.0;
+        double lon = (contexto.origen.longitud() + contexto.destino.longitud()) / 2.0;
+        ClimaApiRepository.Pronostico pronostico = clima.consultarPronostico(lat, lon, salida, llegada);
+        Integer probabilidad = pronostico == null ? null : pronostico.probabilidadLluvia();
+        Integer demora = null;
+        Integer duracionCoche = null;
+        if (trafico.configurado()) {
+            TraficoDTO.Resumen resumen = trafico.consultar(contexto.origen.latitud(), contexto.origen.longitud(),
+                    contexto.destino.latitud(), contexto.destino.longitud(), salida);
+            if (resumen != null && resumen.getTravelTimeInSeconds() != null) {
+                duracionCoche = (int) Math.ceil(Math.max(0, resumen.getTravelTimeInSeconds()) / 60.0);
+            }
+            if (resumen != null && resumen.getTrafficDelayInSeconds() != null) {
+                demora = (int) Math.ceil(Math.max(0, resumen.getTrafficDelayInSeconds()) / 60.0);
+            }
+        }
+        int puntos = 0;
+        if (probabilidad != null && probabilidad >= 60) {
+            puntos += 2;
+            factores.add("Probabilidad de lluvia " + probabilidad + "% durante el trayecto");
+        } else if (probabilidad != null && probabilidad >= 35) {
+            puntos++;
+            factores.add("Posibilidad de lluvia " + probabilidad + "%");
+        }
+        if (demora != null && demora >= 15) {
+            puntos += 2;
+            factores.add("TomTom estima " + demora + " min de demora por carretera (referencia)");
+        } else if (demora != null && demora >= 5) {
+            puntos++;
+            factores.add("Tráfico por carretera moderado: " + demora + " min estimados (referencia)");
+        }
+        if (etapas.stream().anyMatch(etapa -> etapa.accion().startsWith("Embarque orientativo"))) {
+            puntos += 2;
+            factores.add("Una frecuencia publicada es orientativa, no un horario exacto");
+        }
+        if (etapas.stream().anyMatch(Etapa::actualizado)) {
+            puntos++;
+            factores.add("Renfe publica una actualización para un servicio de Cercanías de esta ruta");
+        }
+        if (contexto.calendarioMetroExtrapolado
+                && etapas.stream().anyMatch(etapa -> etapa.fuente() != null && etapa.fuente().contains("Metro"))) {
+            puntos += 2;
+            factores.add("El calendario de Metro disponible está extrapolado");
+        }
+        if (transbordos >= 2) {
+            puntos++;
+            factores.add("La ruta requiere varios transbordos");
+        }
+        if (etapas.stream().filter(etapa -> etapa.accion().startsWith("Transborda en"))
+                .anyMatch(etapa -> Duration.between(etapa.desde(), etapa.hasta()).toMinutes() <= 5)) {
+            puntos += 2;
+            factores.add("Hay un transbordo con poco margen de tiempo");
+        }
+        if (caminataMetros >= 1200) {
+            puntos++;
+            factores.add("La ruta incluye más de 1,2 km a pie");
+        }
+        if (factores.isEmpty()) factores.add("No se detectan señales relevantes en las fuentes disponibles");
+        String nivel = probabilidad == null && duracionCoche == null ? "DATOS PARCIALES"
+                : puntos >= 4 ? "ALTO" : puntos >= 2 ? "MODERADO" : "BAJO";
+        return new IndicadorRiesgo(nivel, probabilidad, demora, duracionCoche, trafico.configurado(), List.copyOf(factores));
     }
 
     private int metrosCaminando(Contexto contexto, BuscadorConexiones.Solucion solucion, Reanudacion reanudacion) {
