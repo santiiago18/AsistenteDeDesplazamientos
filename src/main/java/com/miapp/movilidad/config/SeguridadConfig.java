@@ -35,7 +35,7 @@ public class SeguridadConfig {
             @Value("${app.google-calendar.client-secret}") String secreto) throws Exception {
         http.authorizeHttpRequests(reglas -> reglas
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/login", "/css/**", "/js/**", "/favicon.ico", "/error",
+                .requestMatchers("/manifest.webmanifest", "/sw.js", "/offline.html", "/icon.svg", "/login", "/css/**", "/js/**", "/favicon.ico", "/error",
                         "/oauth2/**", "/login/oauth2/**").permitAll()
                 .requestMatchers("/usuarios/**", "/lineas/editar/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/lineas/**", "/transporte/**").hasRole("ADMIN")

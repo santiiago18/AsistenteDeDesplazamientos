@@ -260,4 +260,34 @@ class SeguridadIntegrationTest {
             assertThat(vinculos.findById(vinculo.getId()).orElseThrow().isReautorizar()).isTrue();
         } finally { SecurityContextHolder.clearContext(); }
     }
+    @Test
+    void laboratorioAislaCuentasYExigeCsrf() throws Exception {
+        mvc.perform(get("/hoy").with(comoAna())).andExpect(status().isOk());
+        mvc.perform(post("/api/personal").with(comoAna()).contentType("application/json").content("{\"nota\":\"privada\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/personal").with(comoAna()).with(csrf()).contentType("application/json").content("{\"nota\":\"privada\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/personal").with(comoAna())).andExpect(jsonPath("$.nota").value("privada"));
+        mvc.perform(get("/api/personal").with(oidcLogin().idToken(t -> t.subject(bruno.getGoogleSub()))))
+                .andExpect(content().json("{}"));
+        mvc.perform(post("/api/personal/eliminar").with(comoAna()).with(csrf()).contentType("application/json").content("{}"))
+                .andExpect(status().isBadRequest());
+        assertThat(usuarios.findById(ana.getId())).isPresent();
+    }
+
+    @Test
+    void laboratorioExponeEstadoYBorraSoloCuentaActual() throws Exception {
+        mvc.perform(get("/api/personal/sistema").with(comoAna()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].red").isString());
+        mvc.perform(post("/api/personal").with(comoAna()).with(csrf()).contentType("application/json")
+                .content("{\"ultimoEscenario\":{\"simulado\":true}}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/personal/proximo-viaje").with(comoAna()))
+                .andExpect(jsonPath("$.simulado").value(true));
+        mvc.perform(post("/api/personal/eliminar").with(comoAna()).with(csrf()).contentType("application/json")
+                .content("{\"confirmacion\":\"ELIMINAR\"}"))
+                .andExpect(status().isOk());
+        assertThat(usuarios.findById(ana.getId())).isEmpty();
+        assertThat(usuarios.findById(bruno.getId())).isPresent();
+    }
 }

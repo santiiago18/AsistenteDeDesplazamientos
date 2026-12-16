@@ -250,3 +250,9 @@ a { color: var(--rojo); }
     .ruta-recordatorio { margin-left: 1.1rem; }
     .ruta-opcion-cabecera { align-items: flex-start; }
 }
+
+/* Navegación principal compacta y menú junto al perfil. */
+.nav-principal{display:flex;gap:1rem;font-size:.88rem;align-items:center}.nav-principal a{color:white;text-decoration:none;white-space:nowrap}.nav-burger-menu{left:auto!important;right:0}.barra .marca{font-size:1rem}.barra .container{flex-wrap:wrap}
+@media(max-width:650px){.barra .marca{font-size:.8rem}.nav-principal{order:3;flex-basis:100%;gap:.75rem;font-size:.78rem}.barra .container>div:last-child{flex-wrap:wrap;justify-content:flex-end}.nav-principal a{padding:.35rem 0}}
+
+.alto-contraste,.alto-contraste .panel{background:#000!important;color:#fff!important}.alto-contraste a,.alto-contraste p,.alto-contraste label{color:#fff!important}.texto-grande{font-size:1.25rem}.texto-grande input,.texto-grande button,.texto-grande select{font-size:1.15rem}#laboratorio label{width:100%}#laboratorio button{white-space:normal}

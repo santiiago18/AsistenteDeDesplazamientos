@@ -86,3 +86,7 @@ Referencias: [OpenID Connect de Google](https://developers.google.com/identity/o
 Las funcionalidades acordadas y pendientes se conservan en [ROADMAP.md](ROADMAP.md).
 
 Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y teselas de OpenStreetMap sin clave de API, con selector entre el mapa de calles y el estilo Humanitario. Las líneas de Metro se dibujan con sus colores identificativos.
+
+## Laboratorio de movilidad
+
+En **Hoy** (/hoy) se pueden explorar las ideas adicionales del equipo: escenarios de puntualidad, lluvia y retrasos; diario, gastos, CO2, favoritos, accesibilidad, encuentros y demostracion guiada. Los calculos de demostracion estan identificados como simulados. Consulta [alcance y API](docs/LABORATORIO.md) para distinguir funciones operativas y simuladas. El buscador GTFS existente continua en **Buscar ruta**.
