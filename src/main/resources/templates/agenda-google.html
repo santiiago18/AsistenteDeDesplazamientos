@@ -9,38 +9,66 @@
         <h1>Google Calendar</h1>
         <a class="btn btn-outline-secondary" th:href="@{/agenda}">Volver a la agenda</a>
     </header>
-    <section class="panel mb-3">
+    <section class="auth-card mx-auto mb-3" style="max-width: 480px" th:if="${!configurado || !google.conectado || google.reautorizar}">
+        <div class="calendar-logo-badge" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+        </div>
         <p th:unless="${configurado}" class="mb-0">Falta configurar el cliente OAuth de Google Calendar en esta instalación.</p>
         <th:block th:if="${configurado}">
-            <p th:if="${!google.conectado || google.reautorizar}">Conecta la misma cuenta de Google con la que has iniciado sesión. Podrás consultar tus eventos y crear recordatorios de salida.</p>
-            <p th:unless="${google.conectado}" class="small text-secondary">Este paso es opcional: puedes buscar rutas y guardar trayectos sin conectar Calendar.</p>
-            <form th:if="${!google.conectado || google.reautorizar}" method="post" th:action="@{/agenda/google/conectar}">
+            <h2 class="h4 mb-2">¿Conectar Google Calendar?</h2>
+            <p class="text-secondary mb-0">Así podremos calcular cuándo salir según tus citas. Es opcional: puedes usar el resto de funciones sin conectarlo.</p>
+            <div class="permisos-card">
+                <h2>Qué permisos pediremos</h2>
+                <ul class="permisos-list">
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>Leer tus próximos eventos para calcular rutas</span>
+                    </li>
+                    <li>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span>Crear recordatorios de salida, solo cuando tú lo pidas</span>
+                    </li>
+                </ul>
+            </div>
+            <form method="post" th:action="@{/agenda/google/conectar}" class="d-grid gap-2">
                 <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
-                <button class="btn btn-primary" th:text="${google.reautorizar ? 'Autorizar Google Calendar' : 'Conectar Google Calendar'}"></button>
+                <button class="btn btn-primary w-100" th:text="${google.reautorizar ? 'Autorizar Google Calendar' : 'Conectar Google Calendar'}"></button>
+                <a class="btn btn-outline-primary w-100" th:href="@{/agenda}">Ahora no</a>
             </form>
-            <th:block th:if="${google.conectado}">
-                <p th:if="${google.sincronizada}" class="small text-secondary"
-                   th:text="|Última sincronización ${#temporals.format(google.sincronizada,'dd/MM HH:mm')}.|"></p>
-                <p th:if="${google.aviso}" class="alert alert-warning" th:text="${google.aviso}"></p>
-                <form th:unless="${google.reautorizar}" method="post" th:action="@{/agenda/google/origen}"
-                      th:data-lugares="@{/rutas/lugares}" class="mb-3">
-                    <label class="form-label" for="origen">Origen habitual</label>
-                    <div class="d-flex flex-wrap gap-2">
-                        <input class="form-control w-auto" name="origen" id="origen" list="origen-paradas"
-                               autocomplete="off" maxlength="180" th:value="${google.origen?.nombre}" required>
-                        <datalist id="origen-paradas"></datalist>
-                        <input type="hidden" name="origenLat" th:value="${google.origen?.latitud}">
-                        <input type="hidden" name="origenLon" th:value="${google.origen?.longitud}">
-                        <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
-                        <button class="btn btn-primary">Guardar origen</button>
-                    </div>
-                </form>
-                <form method="post" th:action="@{/agenda/google/desconectar}">
-                    <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
-                    <button class="btn btn-sm btn-outline-secondary">Desconectar</button>
-                </form>
-            </th:block>
+            <p class="small text-secondary text-center mt-3 mb-0">Podrás cambiarlo más adelante desde tu perfil.</p>
         </th:block>
+    </section>
+
+    <section class="panel mb-3" th:if="${configurado && google.conectado && !google.reautorizar}">
+        <p th:if="${google.sincronizada}" class="small text-secondary"
+           th:text="|Última sincronización ${#temporals.format(google.sincronizada,'dd/MM HH:mm')}.|"></p>
+        <p th:if="${google.aviso}" class="alert alert-warning" th:text="${google.aviso}"></p>
+        <form method="post" th:action="@{/agenda/google/origen}"
+              th:data-lugares="@{/rutas/lugares}" class="mb-3">
+            <label class="form-label" for="origen">Origen habitual</label>
+            <div class="d-flex flex-wrap gap-2">
+                <input class="form-control w-auto" name="origen" id="origen" list="origen-paradas"
+                       autocomplete="off" maxlength="180" th:value="${google.origen?.nombre}" required>
+                <datalist id="origen-paradas"></datalist>
+                <input type="hidden" name="origenLat" th:value="${google.origen?.latitud}">
+                <input type="hidden" name="origenLon" th:value="${google.origen?.longitud}">
+                <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                <button class="btn btn-primary">Guardar origen</button>
+            </div>
+        </form>
+        <form method="post" th:action="@{/agenda/google/desconectar}">
+            <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+            <button class="btn btn-sm btn-outline-secondary">Desconectar</button>
+        </form>
     </section>
     <section class="panel mb-3" th:if="${proximaRuta}">
         <h2 class="h4">Próximo desplazamiento</h2>

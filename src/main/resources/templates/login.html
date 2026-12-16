@@ -2,17 +2,65 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments :: cabecera('Iniciar sesión')}"></head>
 <body>
-<main class="container py-5" style="max-width: 580px">
-    <a class="marca d-block mb-4" th:href="@{/login}">Asistente de Desplazamientos</a>
-    <section class="panel">
-        <h1 class="h3">Tus viajes, en un solo lugar</h1>
-        <p>Inicia sesión para guardar tus trayectos y organizar tus desplazamientos.</p>
-        <p th:if="${param.error}" class="alert alert-danger" role="alert">No se ha podido iniciar sesión con Google. Puedes intentarlo de nuevo.</p>
-        <p th:if="${param.conflicto}" class="alert alert-warning" role="alert">Ya existe un perfil local con ese correo. Pide al administrador que revise la vinculación antes de continuar.</p>
+<main class="auth-shell">
+    <section class="auth-card">
+        <div class="app-logo-badge" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="6" cy="18" r="2.5"></circle>
+                <circle cx="18" cy="6" r="2.5"></circle>
+                <path d="M8.5 17.5C12 17.5 10 6.5 15.5 6.5"></path>
+            </svg>
+        </div>
+
+        <h1 class="h3 mb-2">Asistente de Desplazamientos</h1>
+        <p class="text-secondary mb-0">Organiza tus desplazamientos habituales, compara transportes y sabe a qué hora salir.</p>
+
+        <ul class="feature-list">
+            <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="6" cy="18" r="2.5"></circle>
+                    <circle cx="18" cy="6" r="2.5"></circle>
+                    <path d="M8.5 17.5C12 17.5 10 6.5 15.5 6.5"></path>
+                </svg>
+                <span>Compara rutas y entiende por qué te conviene cada una</span>
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"></circle>
+                    <polyline points="12 7 12 12 15 14"></polyline>
+                </svg>
+                <span>Te decimos cuándo salir para llegar a tiempo</span>
+            </li>
+            <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                </svg>
+                <span>Avisos si tu trayecto cambia o hay una alternativa</span>
+            </li>
+        </ul>
+
+        <div th:if="${param.error}" class="alert-error-figma" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>No se pudo iniciar sesión con Google. Puede que hayas cancelado el acceso. Inténtalo de nuevo.</span>
+        </div>
+        <div th:if="${param.conflicto}" class="alert-error-figma" role="alert">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>Ya existe un perfil local con ese correo. Pide al administrador que revise la vinculación antes de continuar.</span>
+        </div>
         <p th:if="${param.salida}" class="alert alert-success" role="status">Has cerrado la sesión.</p>
-        <a th:if="${googleConfigurado}" class="btn btn-outline-dark w-100" th:href="@{/oauth2/authorization/google}">Continuar con Google</a>
+
+        <a th:if="${googleConfigurado}" class="btn btn-dark w-100 py-2" th:href="@{/oauth2/authorization/google}">Continuar con Google</a>
         <p th:unless="${googleConfigurado}" class="alert alert-info mb-0">El acceso con Google aún no está disponible en esta instalación. El administrador debe completar su configuración.</p>
-        <p class="small text-secondary mt-3 mb-0">Después podrás conectar Google Calendar si quieres preparar tus viajes a partir de tus eventos. Tu contraseña de Google no se comparte con esta aplicación.</p>
+        <p class="small text-secondary text-center mt-3 mb-0">Se abrirá una ventana de Google. Nunca te pediremos tu contraseña en esta aplicación.</p>
     </section>
 </main>
 </body>

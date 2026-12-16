@@ -34,17 +34,29 @@
                 <div>
                     <div class="d-flex flex-wrap justify-content-between gap-2 align-items-start">
                         <h2 class="h4 mb-0" th:text="${trayecto.nombre}"></h2>
-                        <span class="badge text-bg-light" th:if="${analisis == null}">Sin analizar</span>
+                        <span class="chip-estado chip-neutro" th:if="${analisis == null}">Sin analizar</span>
                         <div th:if="${analisis != null}">
-                            <span class="badge text-bg-danger" th:if="${analisis.alertaGenerada}">Alerta</span>
-                            <span class="badge text-bg-info" th:if="${analisis.esDiaNoLectivo == true}">Día no lectivo</span>
-                            <span class="badge text-bg-warning"
+                            <span class="chip-estado chip-alto" th:if="${analisis.alertaGenerada}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                                Alerta
+                            </span>
+                            <span class="chip-estado chip-horario" th:if="${analisis.esDiaNoLectivo == true}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+                                Día no lectivo
+                            </span>
+                            <span class="chip-estado chip-parcial"
                                   th:if="${!analisis.alertaGenerada and analisis.esDiaNoLectivo != true
                                            and (analisis.esDiaNoLectivo == null or analisis.retrasoMinutos == null
-                                           or analisis.lluviaMm == null)}">Datos parciales</span>
-                            <span class="badge text-bg-success"
+                                           or analisis.lluviaMm == null)}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/></svg>
+                                Datos parciales
+                            </span>
+                            <span class="chip-estado chip-bajo"
                                   th:if="${!analisis.alertaGenerada and analisis.esDiaNoLectivo == false
-                                           and analisis.retrasoMinutos != null and analisis.lluviaMm != null}">Sin alerta</span>
+                                           and analisis.retrasoMinutos != null and analisis.lluviaMm != null}">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+                                Sin alerta
+                            </span>
                         </div>
                     </div>
                     <p class="text-secondary mt-2 mb-1" th:text="|${trayecto.origenNombre} → ${trayecto.destinoNombre}|"></p>
@@ -61,6 +73,10 @@
                     <form th:action="@{/trayectos/{id}/analizar(id=${trayecto.id})}" method="post">
                         <button class="btn btn-outline-primary" type="submit">Analizar ahora</button>
                     </form>
+                    <form th:if="${googleConectado}" th:action="@{/trayectos/{id}/calendar(id=${trayecto.id})}" method="post">
+                        <button class="btn btn-outline-primary" type="submit">Añadir a Calendar</button>
+                    </form>
+                    <a th:unless="${googleConectado}" class="btn btn-outline-secondary" th:href="@{/agenda/google}">Conectar Calendar</a>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/historial(id=${trayecto.id})}">Historial</a>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/editar/{id}(id=${trayecto.id})}">Editar</a>
                 </div>

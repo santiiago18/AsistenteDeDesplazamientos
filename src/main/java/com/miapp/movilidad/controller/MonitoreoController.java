@@ -1,8 +1,14 @@
 package com.miapp.movilidad.controller;
 
-import com.miapp.movilidad.service.MonitoreoService;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import com.miapp.movilidad.model.TramoTrayecto;
+import com.miapp.movilidad.model.Trayecto;
 import com.miapp.movilidad.service.AvisoTrayectoService;
+import com.miapp.movilidad.service.GoogleCalendarException;
+import com.miapp.movilidad.service.MonitoreoService;
 import com.miapp.movilidad.service.TrayectoService;
+import com.miapp.movilidad.service.impl.AgendaGoogleService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,12 +22,18 @@ public class MonitoreoController {
     private final MonitoreoService monitoreo;
     private final TrayectoService trayectos;
     private final AvisoTrayectoService avisos;
+    private final AgendaGoogleService agendaGoogle;
+    private final Clock reloj;
 
-    public MonitoreoController(MonitoreoService monitoreo, TrayectoService trayectos, AvisoTrayectoService avisos, com.miapp.movilidad.security.UsuarioActual actual) {
+    public MonitoreoController(MonitoreoService monitoreo, TrayectoService trayectos, AvisoTrayectoService avisos,
+                               com.miapp.movilidad.security.UsuarioActual actual, AgendaGoogleService agendaGoogle,
+                               Clock reloj) {
         this.actual = actual;
         this.monitoreo = monitoreo;
         this.trayectos = trayectos;
         this.avisos = avisos;
+        this.agendaGoogle = agendaGoogle;
+        this.reloj = reloj;
     }
 
     @GetMapping("/")
@@ -31,8 +43,12 @@ public class MonitoreoController {
 
     @GetMapping("/trayectos")
     public String listar(Model modelo) {
+        AgendaGoogleService.Vista google;
+
+        google = agendaGoogle.consultar();
         modelo.addAttribute("estados", monitoreo.listarEstados(actual.id()));
         modelo.addAttribute("avisosPendientes", avisos.pendientes(actual.id()));
+        modelo.addAttribute("googleConectado", google.conectado() && !google.reautorizar());
         return "trayectos";
     }
 
@@ -40,6 +56,37 @@ public class MonitoreoController {
     public String analizar(@PathVariable Long id, RedirectAttributes redireccion) {
         monitoreo.analizar(id);
         redireccion.addFlashAttribute("mensaje", "Análisis guardado en el historial.");
+        return "redirect:/trayectos";
+    }
+
+    @PostMapping("/trayectos/{id}/calendar")
+    public String agregarACalendar(@PathVariable Long id, RedirectAttributes redireccion) {
+        Trayecto trayecto;
+        LocalDateTime ahora;
+        LocalDateTime llegada;
+        LocalDateTime inicio;
+        int minutos;
+        int indice;
+
+        trayecto = trayectos.obtener(id);
+        ahora = LocalDateTime.now(reloj);
+        llegada = ahora.toLocalDate().atTime(trayecto.getHoraObjetivo());
+        if (!llegada.isAfter(ahora)) {
+            llegada = llegada.plusDays(1);
+        }
+        minutos = trayecto.getMinutosBase();
+        for (indice = 0; indice < trayecto.getTramos().size(); indice++) {
+            minutos += ((TramoTrayecto) trayecto.getTramos().get(indice)).getMinutosTransbordo();
+        }
+        inicio = llegada.minusMinutes(minutos);
+        try {
+            agendaGoogle.crearRecordatorio(trayecto.getOrigenNombre(), trayecto.getDestinoNombre(),
+                    inicio, llegada, trayecto.getTramos().size());
+            redireccion.addFlashAttribute("mensaje",
+                    "Recordatorio añadido a Google Calendar: aviso emergente 10 minutos antes.");
+        } catch (GoogleCalendarException excepcion) {
+            redireccion.addFlashAttribute("error", excepcion.getMessage());
+        }
         return "redirect:/trayectos";
     }
 

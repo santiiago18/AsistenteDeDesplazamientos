@@ -9,19 +9,39 @@
 </head>
 <body>
 <nav class="barra" th:fragment="navegacion" aria-label="Navegación principal">
-    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
-        <a class="marca" th:href="@{/}">Asistente de Desplazamientos</a>
-        <div class="d-flex flex-wrap gap-3 gap-sm-4">
-            <a th:href="@{/trayectos}">Trayectos</a>
-            <a th:href="@{/rutas}">Buscar ruta</a>
-            <a th:href="@{/agenda}">Agenda</a>
-            <a th:href="@{/transporte}">Datos de transporte</a>
-            <a th:if="${esAdministrador}" th:href="@{/usuarios}">Usuarios</a>
-            <a th:href="@{/lineas}">Líneas</a>
-            <a th:href="@{/perfil}">Mi cuenta</a>
-            <form method="post" th:action="@{/logout}" class="m-0">
-                <button class="btn btn-sm btn-outline-secondary" type="submit">Cerrar sesión</button>
-            </form>
+    <div class="container d-flex justify-content-between align-items-center gap-3 py-3">
+        <div class="d-flex align-items-center gap-3">
+            <details class="nav-burger">
+                <summary class="nav-burger-btn" aria-label="Menú de navegación" title="Menú">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="4" y1="6" x2="20" y2="6"></line>
+                        <line x1="4" y1="12" x2="20" y2="12"></line>
+                        <line x1="4" y1="18" x2="20" y2="18"></line>
+                    </svg>
+                </summary>
+                <div class="nav-burger-menu">
+                    <a th:href="@{/trayectos}">Trayectos</a>
+                    <a th:href="@{/rutas}">Buscar ruta</a>
+                    <a th:href="@{/agenda}">Agenda</a>
+                    <a th:href="@{/transporte}">Datos de transporte</a>
+                    <a th:if="${esAdministrador}" th:href="@{/usuarios}">Usuarios</a>
+                    <a th:href="@{/lineas}">Líneas</a>
+                    <hr class="my-1">
+                    <a th:href="@{/perfil}">Mi cuenta</a>
+                    <form method="post" th:action="@{/logout}" class="m-0">
+                        <button class="nav-burger-logout" type="submit">Cerrar sesión</button>
+                    </form>
+                </div>
+            </details>
+            <a class="marca" th:href="@{/}">Asistente de Desplazamientos</a>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <a class="nav-perfil-btn" th:href="@{/perfil}" aria-label="Mi cuenta" title="Mi cuenta">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </a>
         </div>
     </div>
 </nav>
