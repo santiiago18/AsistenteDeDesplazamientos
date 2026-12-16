@@ -8,9 +8,11 @@ CREATE TABLE IF NOT EXISTS usuario (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(100) NOT NULL,
     email VARCHAR(255) NOT NULL,
+    google_sub VARCHAR(255),
     contrasena VARCHAR(255) NOT NULL,
     url_calendario_ics VARCHAR(1000),
-    CONSTRAINT uk_usuario_email UNIQUE (email)
+    CONSTRAINT uk_usuario_email UNIQUE (email),
+    CONSTRAINT uk_usuario_google_sub UNIQUE (google_sub)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS trayecto (
@@ -103,6 +105,7 @@ CREATE TABLE IF NOT EXISTS cita_movilidad (
 
 CREATE TABLE IF NOT EXISTS vinculo_google_calendar (
     id VARCHAR(43) PRIMARY KEY,
+    usuario_id BIGINT,
     credencial VARCHAR(2048) NOT NULL,
     agenda LONGTEXT,
     origen VARCHAR(2048),
@@ -113,7 +116,8 @@ CREATE TABLE IF NOT EXISTS vinculo_google_calendar (
     permiso_escritura BOOLEAN NOT NULL DEFAULT FALSE,
     aviso VARCHAR(180),
     version BIGINT NOT NULL,
-    INDEX idx_google_proxima (proxima)
+    INDEX idx_google_proxima (proxima),
+    CONSTRAINT uk_google_usuario UNIQUE (usuario_id)
 ) ENGINE=InnoDB;
 
 -- Amplía la columna en bases existentes, donde pudo haberse creado con un tipo más pequeño.

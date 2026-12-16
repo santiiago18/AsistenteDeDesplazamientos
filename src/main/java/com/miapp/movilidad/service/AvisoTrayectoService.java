@@ -60,8 +60,8 @@ public class AvisoTrayectoService {
         return trayecto.getDiasAviso() != null && (trayecto.getDiasAviso() & (1 << (dia.getValue() - 1))) != 0;
     }
 
-    public List<AvisoTrayecto> pendientes() {
-        return avisos.findTop20ByLeidoFalseAndFechaObjetivoGreaterThanEqualOrderByActualizadoDesc(LocalDate.now(reloj));
+    public List<AvisoTrayecto> pendientes(Long usuarioId) {
+        return avisos.findTop20ByTrayectoUsuarioIdAndLeidoFalseAndFechaObjetivoGreaterThanEqualOrderByActualizadoDesc(usuarioId, LocalDate.now(reloj));
     }
 
     @Transactional

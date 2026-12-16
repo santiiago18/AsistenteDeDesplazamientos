@@ -8,6 +8,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import com.miapp.movilidad.model.CitaMovilidad;
 
 public interface CitaMovilidadRepository extends JpaRepository<CitaMovilidad, Long> {
+    boolean existsByIdAndTrayectoUsuarioId(Long id, Long usuarioId);
+
+    @EntityGraph(attributePaths = {"trayecto", "trayecto.usuario"})
+    List<CitaMovilidad> findByTrayectoUsuarioIdAndInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(
+            Long usuarioId, LocalDateTime desde, LocalDateTime hasta);
     @EntityGraph(attributePaths = {"trayecto", "trayecto.usuario"})
     Optional<CitaMovilidad> findConTrayectoById(Long id);
 

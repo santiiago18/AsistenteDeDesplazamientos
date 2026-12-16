@@ -34,8 +34,8 @@ public class TrayectoServiceImpl implements TrayectoService {
     }
 
     @Override
-    public List<Trayecto> listar() {
-        return trayectos.findAllByOrderByNombreAsc();
+    public List<Trayecto> listar(Long usuarioId) {
+        return trayectos.findByUsuarioIdOrderByNombreAsc(usuarioId);
     }
 
     @Override

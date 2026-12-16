@@ -5,7 +5,7 @@ import com.miapp.movilidad.dto.EstadoTrayecto;
 import com.miapp.movilidad.model.EjecucionMonitoreo;
 
 public interface MonitoreoService {
-    List<EstadoTrayecto> listarEstados();
+    List<EstadoTrayecto> listarEstados(Long usuarioId);
 
     void analizar(Long trayectoId);
 

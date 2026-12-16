@@ -16,8 +16,12 @@
             <a th:href="@{/rutas}">Buscar ruta</a>
             <a th:href="@{/agenda}">Agenda</a>
             <a th:href="@{/transporte}">Datos de transporte</a>
-            <a th:href="@{/usuarios}">Usuarios</a>
+            <a th:if="${esAdministrador}" th:href="@{/usuarios}">Usuarios</a>
             <a th:href="@{/lineas}">Líneas</a>
+            <a th:href="@{/perfil}">Mi cuenta</a>
+            <form method="post" th:action="@{/logout}" class="m-0">
+                <button class="btn btn-sm btn-outline-secondary" type="submit">Cerrar sesión</button>
+            </form>
         </div>
     </div>
 </nav>

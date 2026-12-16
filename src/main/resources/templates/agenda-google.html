@@ -12,7 +12,8 @@
     <section class="panel mb-3">
         <p th:unless="${configurado}" class="mb-0">Falta configurar el cliente OAuth de Google Calendar en esta instalación.</p>
         <th:block th:if="${configurado}">
-            <p th:if="${!google.conectado || google.reautorizar}">Autoriza la lectura del calendario principal y la creación de recordatorios para preparar tus viajes.</p>
+            <p th:if="${!google.conectado || google.reautorizar}">Conecta la misma cuenta de Google con la que has iniciado sesión. Podrás consultar tus eventos y crear recordatorios de salida.</p>
+            <p th:unless="${google.conectado}" class="small text-secondary">Este paso es opcional: puedes buscar rutas y guardar trayectos sin conectar Calendar.</p>
             <form th:if="${!google.conectado || google.reautorizar}" method="post" th:action="@{/agenda/google/conectar}">
                 <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
                 <button class="btn btn-primary" th:text="${google.reautorizar ? 'Autorizar Google Calendar' : 'Conectar Google Calendar'}"></button>

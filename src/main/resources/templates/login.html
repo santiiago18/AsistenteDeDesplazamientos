@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Iniciar sesión')}"></head>
+<body>
+<main class="container py-5" style="max-width: 580px">
+    <a class="marca d-block mb-4" th:href="@{/login}">Asistente de Desplazamientos</a>
+    <section class="panel">
+        <h1 class="h3">Tus viajes, en un solo lugar</h1>
+        <p>Inicia sesión para guardar tus trayectos y organizar tus desplazamientos.</p>
+        <p th:if="${param.error}" class="alert alert-danger" role="alert">No se ha podido iniciar sesión con Google. Puedes intentarlo de nuevo.</p>
+        <p th:if="${param.conflicto}" class="alert alert-warning" role="alert">Ya existe un perfil local con ese correo. Pide al administrador que revise la vinculación antes de continuar.</p>
+        <p th:if="${param.salida}" class="alert alert-success" role="status">Has cerrado la sesión.</p>
+        <a th:if="${googleConfigurado}" class="btn btn-outline-dark w-100" th:href="@{/oauth2/authorization/google}">Continuar con Google</a>
+        <p th:unless="${googleConfigurado}" class="alert alert-info mb-0">El acceso con Google aún no está disponible en esta instalación. El administrador debe completar su configuración.</p>
+        <p class="small text-secondary mt-3 mb-0">Después podrás conectar Google Calendar si quieres preparar tus viajes a partir de tus eventos. Tu contraseña de Google no se comparte con esta aplicación.</p>
+    </section>
+</main>
+</body>
+</html>

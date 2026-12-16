@@ -26,6 +26,9 @@ public class Usuario {
     @Column(nullable = false)
     private String email;
 
+    @Column(name = "google_sub", unique = true)
+    private String googleSub;
+
     @Column(name = "contrasena", nullable = false)
     private String contrasenaHash;
 
@@ -58,6 +61,10 @@ public class Usuario {
     public Long getId() {
         return id;
     }
+
+    public String getGoogleSub() { return googleSub; }
+
+    public void vincularGoogle(String sub) { this.googleSub = sub; }
 
     public String getNombre() {
         return nombre;

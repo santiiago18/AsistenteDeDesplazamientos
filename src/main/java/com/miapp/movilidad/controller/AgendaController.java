@@ -19,11 +19,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class AgendaController {
+    private final com.miapp.movilidad.security.UsuarioActual actual;
     private final AgendaMovilidadService agenda;
     private final TrayectoService trayectos;
     private final Clock reloj;
 
-    public AgendaController(AgendaMovilidadService agenda, TrayectoService trayectos, Clock reloj) {
+    public AgendaController(AgendaMovilidadService agenda, TrayectoService trayectos, Clock reloj, com.miapp.movilidad.security.UsuarioActual actual) {
+        this.actual = actual;
         this.agenda = agenda;
         this.trayectos = trayectos;
         this.reloj = reloj;
@@ -84,7 +86,7 @@ public class AgendaController {
         LocalDate hoy;
 
         hoy = LocalDate.now(reloj);
-        modelo.addAttribute("citas", agenda.listar(hoy, hoy.plusDays(32)));
-        modelo.addAttribute("trayectos", trayectos.listar());
+        modelo.addAttribute("citas", agenda.listarDelUsuario(actual.id(), hoy, hoy.plusDays(32)));
+        modelo.addAttribute("trayectos", trayectos.listar(actual.id()));
     }
 }

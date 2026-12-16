@@ -152,10 +152,10 @@ function colocarMarca(mapa, marcas, nombre, campo) {
     const posicion = [Number(campo.latitud.value), Number(campo.longitud.value)];
     const titulo = nombre === "origen" ? "Origen" : "Destino";
     if (marcas.has(nombre)) {
-        marcas.get(nombre).setLatLng(posicion).bindPopup(campo.texto.value);
+        marcas.get(nombre).setLatLng(posicion).bindPopup(escaparHtml(campo.texto.value));
     } else {
         marcas.set(nombre, L.marker(posicion, {icon: iconoMarcador(nombre === "origen" ? "A" : "B", nombre)})
-            .addTo(mapa).bindPopup(campo.texto.value).bindTooltip(titulo));
+            .addTo(mapa).bindPopup(escaparHtml(campo.texto.value)).bindTooltip(titulo));
     }
     if (marcas.size > 1) mapa.fitBounds(L.featureGroup([...marcas.values()]).getBounds().pad(.18), {maxZoom: 15});
 }

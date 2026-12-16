@@ -6,7 +6,7 @@ import com.miapp.movilidad.dto.TrayectoFormulario;
 import com.miapp.movilidad.model.Trayecto;
 
 public interface TrayectoService {
-    List<Trayecto> listar();
+    List<Trayecto> listar(Long usuarioId);
 
     Trayecto obtener(Long id);
 

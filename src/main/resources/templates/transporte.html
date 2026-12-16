@@ -14,7 +14,7 @@
         <p class="text-secondary">Las redes se descargan y actualizan automáticamente mientras la aplicación está en marcha.</p>
         <article class="registro" th:each="red : ${redes}">
             <a th:href="${red.ficha}" th:text="${red.etiqueta}" target="_blank" rel="noopener noreferrer"></a>
-            <form method="post" th:action="@{/transporte/actualizar}">
+            <form th:if="${esAdministrador}" method="post" th:action="@{/transporte/actualizar}">
                 <input type="hidden" name="red" th:value="${red.name()}">
                 <button type="submit" class="btn btn-outline-primary btn-sm">Actualizar horarios</button>
             </form>

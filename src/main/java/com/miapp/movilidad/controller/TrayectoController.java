@@ -6,7 +6,6 @@ import com.miapp.movilidad.model.Trayecto;
 import com.miapp.movilidad.service.DatoIncorrectoException;
 import com.miapp.movilidad.service.LineaTransporteService;
 import com.miapp.movilidad.service.TrayectoService;
-import com.miapp.movilidad.service.UsuarioService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,13 +20,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequestMapping("/trayectos")
 public class TrayectoController {
+    private final com.miapp.movilidad.security.UsuarioActual actual;
     private final TrayectoService trayectos;
-    private final UsuarioService usuarios;
     private final LineaTransporteService lineas;
 
-    public TrayectoController(TrayectoService trayectos, UsuarioService usuarios, LineaTransporteService lineas) {
+    public TrayectoController(TrayectoService trayectos, LineaTransporteService lineas, com.miapp.movilidad.security.UsuarioActual actual) {
+        this.actual = actual;
         this.trayectos = trayectos;
-        this.usuarios = usuarios;
         this.lineas = lineas;
     }
 
@@ -37,6 +36,7 @@ public class TrayectoController {
         Trayecto principal;
 
         formulario = new TrayectoFormulario();
+        formulario.setUsuarioId(actual.id());
         if (alternativaDe != null) {
             principal = trayectos.obtener(alternativaDe);
             formulario = crearFormulario(principal);
@@ -63,6 +63,7 @@ public class TrayectoController {
         Trayecto trayecto;
         String vista;
 
+        formulario.setUsuarioId(actual.id());
         id = formulario.getId();
         if (!errores.hasErrors()) {
             try {
@@ -134,7 +135,7 @@ public class TrayectoController {
     }
 
     private String prepararVista(Model modelo, Trayecto trayecto) {
-        modelo.addAttribute("usuarios", usuarios.listar());
+        modelo.addAttribute("usuarios", java.util.List.of(actual.obtener()));
         modelo.addAttribute("trayecto", trayecto);
         if (trayecto != null) {
             modelo.addAttribute("lineas", lineas.listar());
@@ -146,6 +147,7 @@ public class TrayectoController {
         TrayectoFormulario formulario;
 
         formulario = new TrayectoFormulario();
+        formulario.setUsuarioId(actual.id());
         formulario.setId(trayecto.getId());
         formulario.setNombre(trayecto.getNombre());
         formulario.setOrigenNombre(trayecto.getOrigenNombre());

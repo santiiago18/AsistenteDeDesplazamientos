@@ -15,11 +15,11 @@ public interface EjecucionMonitoreoRepository extends JpaRepository<EjecucionMon
 
     @Query("""
             select e from EjecucionMonitoreo e join fetch e.trayecto t
-            where not exists (
+            where t.usuario.id = :usuarioId and not exists (
                 select actual.id from EjecucionMonitoreo actual
                 where actual.trayecto = t and (actual.fechaHora > e.fechaHora
                       or (actual.fechaHora = e.fechaHora and actual.id > e.id))
             )
             """)
-    List<EjecucionMonitoreo> buscarUltimasEjecuciones();
+    List<EjecucionMonitoreo> buscarUltimasEjecuciones(@org.springframework.data.repository.query.Param("usuarioId") Long usuarioId);
 }

@@ -24,7 +24,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Repository
 public class GoogleCalendarRepository {
-    private static final String ALCANCE = "https://www.googleapis.com/auth/calendar.events";
+    private static final String ALCANCE = "openid email https://www.googleapis.com/auth/calendar.events";
     private static final String API = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
     private final RestClient cliente;
     private final Clock reloj;
@@ -63,6 +63,17 @@ public class GoogleCalendarRepository {
         parametros.add("code_verifier", verificador);
         parametros.add("redirect_uri", retorno);
         return solicitarToken(parametros);
+    }
+
+    public String identidad(String acceso) {
+        try {
+            JsonNode identidad = cliente.get().uri("https://openidconnect.googleapis.com/v1/userinfo")
+                    .headers(cabeceras -> cabeceras.setBearerAuth(acceso)).retrieve().body(JsonNode.class);
+            if (identidad != null && !identidad.path("sub").asText().isBlank()) return identidad.path("sub").asText();
+        } catch (RestClientException excepcion) {
+            throw new GoogleCalendarException("No se pudo verificar la cuenta de Google Calendar.", false);
+        }
+        throw new GoogleCalendarException("Google no devolvió la identidad de la cuenta.", false);
     }
 
     public Tokens renovar(String refresh) {

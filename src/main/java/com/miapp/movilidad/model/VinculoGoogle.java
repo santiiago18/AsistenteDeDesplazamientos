@@ -15,6 +15,8 @@ public class VinculoGoogle {
     @Id
     @Column(length = 43)
     private String id;
+    @Column(name = "usuario_id", unique = true)
+    private Long usuarioId;
     @Column(nullable = false, length = 2048)
     private String credencial;
     @Lob
@@ -64,6 +66,8 @@ public class VinculoGoogle {
     public void concederPermisoEscritura() { permisoEscritura = true; }
     public void renovarCredencial(String cifrada) { credencial = cifrada; }
     public String getId() { return id; }
+    public Long getUsuarioId() { return usuarioId; }
+    public void asignarUsuario(Long usuarioId) { this.usuarioId = usuarioId; }
     public String getCredencial() { return credencial; }
     public String getAgenda() { return agenda; }
     public Instant getVence() { return vence; }

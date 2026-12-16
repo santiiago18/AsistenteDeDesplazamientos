@@ -11,6 +11,11 @@ import org.springframework.data.repository.query.Param;
 import com.miapp.movilidad.model.AvisoTrayecto;
 
 public interface AvisoTrayectoRepository extends JpaRepository<AvisoTrayecto, Long> {
+    boolean existsByIdAndTrayectoUsuarioId(Long id, Long usuarioId);
+
+    @EntityGraph(attributePaths = "trayecto")
+    List<AvisoTrayecto> findTop20ByTrayectoUsuarioIdAndLeidoFalseAndFechaObjetivoGreaterThanEqualOrderByActualizadoDesc(
+            Long usuarioId, LocalDate desde);
     Optional<AvisoTrayecto> findByTrayectoIdAndFechaObjetivo(Long trayectoId, LocalDate fechaObjetivo);
 
     @EntityGraph(attributePaths = "trayecto")

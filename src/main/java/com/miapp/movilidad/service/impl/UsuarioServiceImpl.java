@@ -17,8 +17,11 @@ public class UsuarioServiceImpl implements UsuarioService {
     private static final Pattern FORMATO_EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
     private final UsuarioRepository usuarios;
     private final CifradoContrasena cifrado;
+    private final com.miapp.movilidad.repository.VinculoGoogleRepository vinculos;
 
-    public UsuarioServiceImpl(UsuarioRepository usuarios, CifradoContrasena cifrado) {
+    public UsuarioServiceImpl(UsuarioRepository usuarios, CifradoContrasena cifrado,
+                              com.miapp.movilidad.repository.VinculoGoogleRepository vinculos) {
+        this.vinculos = vinculos;
         this.usuarios = usuarios;
         this.cifrado = cifrado;
     }
@@ -65,6 +68,7 @@ public class UsuarioServiceImpl implements UsuarioService {
     @Override
     @Transactional
     public void eliminar(Long id) {
+        vinculos.deleteByUsuarioId(id);
         usuarios.delete(obtener(id));
     }
 

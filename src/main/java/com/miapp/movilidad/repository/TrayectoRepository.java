@@ -12,6 +12,10 @@ import java.util.Optional;
 import java.util.List;
 
 public interface TrayectoRepository extends JpaRepository<Trayecto, Long> {
+    boolean existsByIdAndUsuarioId(Long id, Long usuarioId);
+
+    @EntityGraph(attributePaths = "usuario")
+    List<Trayecto> findByUsuarioIdOrderByNombreAsc(Long usuarioId);
     @EntityGraph(attributePaths = "usuario")
     List<Trayecto> findAllByOrderByNombreAsc();
 

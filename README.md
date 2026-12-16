@@ -6,7 +6,7 @@ Aplicación de Spring Boot para guardar trayectos habituales, ordenar sus tramos
 
 1. Arranca MySQL desde XAMPP y abre `pom.xml` como proyecto Maven en IntelliJ. Usa Java 17 o superior.
 2. Ejecuta `MovilidadApplication`. La conexión local predeterminada usa el puerto 3306 y el usuario `root`. Si tu instalación tiene otras credenciales, define `DB_USUARIO`, `DB_CONTRASENA` y, si cambia el servidor o el puerto, `DB_URL`.
-3. Abre [http://localhost:8080](http://localhost:8080). Al arrancar con la tabla de usuarios vacía, se carga el trayecto Moncloa → UAX y el catálogo inicial.
+3. Configura el acceso con Google siguiendo el apartado siguiente y abre [http://127.0.0.1:8080](http://127.0.0.1:8080). Sin credenciales, la página de login informa de que falta configuración y el resto de la aplicación permanece protegido. Al arrancar con la tabla de usuarios vacía se carga el ejemplo Moncloa → UAX; este perfil de demostración no se asigna automáticamente a ninguna cuenta de Google.
 4. Si tienes una clave de TomTom, añade `TOMTOM_API_KEY` en las variables de entorno de la configuración de ejecución de IntelliJ. El clima y los festivos se consultan sin clave.
 
 La aplicación crea `movilidad_db` y sus tablas en el primer arranque si el usuario de MySQL tiene permiso. También puedes importar `sql/crear_base_de_datos.sql` desde phpMyAdmin.
@@ -23,7 +23,7 @@ La aplicación crea `movilidad_db` y sus tablas en el primer arranque si el usua
 
 El tiempo de TomTom que aparece en el historial corresponde a una estimación por carretera. El cálculo de salida usa la duración habitual del trayecto, el retraso disponible, los transbordos y un margen de cinco minutos cuando la precipitación supera 0,5 mm. Si falla una API, el análisis indica los datos que faltan.
 
-El análisis se lanza desde el panel. El enlace iCalendar se guarda en el perfil y las contraseñas se guardan como hashes PBKDF2 con sal. La gestión de usuarios se ofrece como función administrativa local.
+El análisis se lanza desde el panel. El enlace iCalendar se guarda en el perfil y las contraseñas se guardan como hashes PBKDF2 con sal. La gestión de usuarios y la modificación del catálogo común requieren el rol de administrador. El acceso a los trayectos, citas, avisos e historial se limita a su propietario.
 
 ## Planificador de salida
 
@@ -51,14 +51,38 @@ En las consultas próximas a la hora del viaje la página se actualiza cada minu
 
 El GTFS de Metro incluye frecuencias orientativas, pero su calendario publicado puede caducar antes de que se publique una nueva versión. Para fechas posteriores, el planificador aplica el patrón semanal de esas frecuencias y muestra un aviso; comprueba los avisos oficiales, especialmente en festivos y durante obras.
 
-## Conectar Google Calendar
+## Iniciar sesión con Google y conectar Calendar
 
-1. En [Google Cloud Console](https://console.cloud.google.com/) crea o selecciona un proyecto del equipo y habilita **Google Calendar API**.
-2. Configura la pantalla de consentimiento para vuestra prueba. Si usas un proyecto externo en pruebas, añade las cuentas de los tres miembros como usuarios de prueba.
-3. Crea un cliente OAuth del tipo **Aplicación web**. En **URI de redireccionamiento autorizados**, registra `http://127.0.0.1:8080/agenda/google/callback`.
-4. En la configuración de ejecución de IntelliJ añade `GOOGLE_CALENDAR_CLIENT_ID` y `GOOGLE_CALENDAR_CLIENT_SECRET` como variables de entorno. Si usas otro host o puerto, registra esa misma URI en Google y define también `GOOGLE_CALENDAR_REDIRECT_URI`. Abre la aplicación con el mismo host del callback.
-5. Abre **Agenda → Google Calendar → Conectar Google Calendar** y autoriza la lectura del calendario principal y la creación de eventos. El permiso permite crear recordatorios de salida desde los resultados de rutas.
+El login usa OpenID Connect mediante Spring Security. Solo solicita identidad, nombre y correo verificado. Calendar se autoriza después, de forma opcional, con la misma cuenta. Las contraseñas de Google nunca se reciben ni se almacenan.
 
-La aplicación consulta los próximos 14 días cada 15 minutos mientras está en marcha. Usa la ubicación de los eventos con hora para preparar el próximo viaje. Cuando el lugar es ambiguo, se puede seleccionar el destino en el buscador. En **Buscar ruta**, cada alternativa permite crear en el calendario principal un evento desde la salida hasta la llegada, con un aviso emergente 10 minutos antes. Los vínculos del navegador, credenciales de sincronización y datos del calendario se gestionan localmente con la base de datos. El secreto de cliente se configura fuera de Git. Las cuentas conectadas antes del permiso de escritura deben volver a autorizar Google Calendar.
+1. En [Google Cloud Console](https://console.cloud.google.com/) crea o selecciona el proyecto del equipo, habilita **Google Calendar API** y configura la pantalla de consentimiento. Si la aplicación está en pruebas, añade las cuentas del equipo como usuarios de prueba.
+2. Crea un cliente OAuth del tipo **Aplicación web**. Registra estas dos URI de redireccionamiento autorizadas exactamente:
+   - `http://127.0.0.1:8080/login/oauth2/code/google` (inicio de sesión).
+   - `http://127.0.0.1:8080/agenda/google/callback` (permiso opcional de Calendar).
+3. En las variables de entorno de IntelliJ configura `GOOGLE_CALENDAR_CLIENT_ID` y `GOOGLE_CALENDAR_CLIENT_SECRET`. Se utiliza el mismo cliente para ambos flujos. No guardes el secreto en Git.
+4. Abre la app con **127.0.0.1**, pulsa **Continuar con Google** y selecciona tu cuenta. En el primer acceso se crea tu perfil privado. Después aparecerá la pantalla de Calendar: puedes conectarlo o seguir directamente a **Buscar ruta**.
+5. Al conectar Calendar, elige la misma cuenta que en el login. La app verifica su identificador antes de guardar las credenciales. Se autoriza la lectura de eventos y la creación de recordatorios en el calendario principal.
+
+Si cambias el host o puerto, registra ambas URI nuevas en Google y define `GOOGLE_LOGIN_REDIRECT_URI` y `GOOGLE_CALENDAR_REDIRECT_URI` con los mismos valores. En despliegues públicos utiliza HTTPS y `SERVER_SERVLET_SESSION_COOKIE_SECURE=true`.
+
+La sesión caduca tras 30 minutos de inactividad. **Cerrar sesión** invalida la sesión local; no cierra tu cuenta en Google. **Desconectar** en Calendar elimina el vínculo local y detiene su sincronización; puedes retirar también el permiso desde tu cuenta de Google. Cerrar sesión mantiene el vínculo de Calendar para el próximo acceso.
+
+### Administración y datos anteriores
+
+- Cada usuario ve únicamente sus datos, también cuando se accede directamente a una URL con un identificador. Los formularios tienen protección CSRF.
+- Para habilitar administración, configura `APP_ADMIN_GOOGLE_SUBS` con los identificadores Google autorizados, separados por comas. Tras un primer login, el responsable de la base puede consultarlos mediante `SELECT id, email, google_sub FROM usuario`. Reinicia y vuelve a iniciar sesión para aplicar el rol. No hay administradores por defecto.
+- Las cuentas locales anteriores y el perfil de demostración se conservan. No se vinculan por coincidencia de correo, porque permitiría apropiarse de datos. Si existe ese conflicto, el login informa de que el administrador debe revisar la vinculación. Una migración de datos antiguos requiere verificar al propietario antes de asignar su `google_sub`.
+- Hibernate añade `usuario.google_sub` y `vinculo_google_calendar.usuario_id`, ambos únicos cuando tienen valor. El SQL incluido refleja el esquema para instalaciones nuevas. Los vínculos antiguos sin propietario no se consultan ni sincronizan: cada persona debe volver a conectar Calendar desde su sesión.
+- Los permisos de administración permiten gestionar usuarios y catálogo, pero no omiten los controles de propietario de los trayectos y agendas.
+
+La aplicación consulta los próximos 14 días de Calendar cada 15 minutos mientras está en marcha. Usa la ubicación de los eventos para preparar el próximo viaje. Cuando el lugar es ambiguo, se puede seleccionar el destino en el buscador. En **Buscar ruta**, cada alternativa permite crear un evento desde la salida hasta la llegada, con un aviso emergente 10 minutos antes. Los tokens y los datos del calendario se guardan cifrados en la base de datos, asociados al usuario; una cookie antigua no concede acceso a ellos.
+
+### Verificación
+
+Con Java 17 y Maven, ejecuta `mvn test`. Las pruebas usan H2 en memoria, identidades OIDC simuladas y respuestas de Google simuladas; no necesitan MySQL, credenciales reales ni modifican un calendario. Comprueban aislamiento entre cuentas, formularios CSRF, permisos administrativos, callbacks inválidos, registro por `sub` y vinculación de Calendar. La aceptación real de Google requiere las credenciales y URI anteriores y una autorización interactiva del usuario.
+
+Referencias: [OpenID Connect de Google](https://developers.google.com/identity/openid-connect/openid-connect) y [OAuth2 Login de Spring Security](https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html).
+
+Las funcionalidades acordadas y pendientes se conservan en [ROADMAP.md](ROADMAP.md).
 
 Al arrancar con una base existente, Hibernate añade las tablas y columnas del planificador y de la agenda. El mapa utiliza Leaflet y teselas de OpenStreetMap sin clave de API, con selector entre el mapa de calles y el estilo Humanitario. Las líneas de Metro se dibujan con sus colores identificativos.

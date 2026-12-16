@@ -37,6 +37,11 @@ public class AgendaMovilidadService {
         return citas.findByInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(desde.atStartOfDay(), hasta.atStartOfDay());
     }
 
+    public List<CitaMovilidad> listarDelUsuario(Long usuarioId, LocalDate desde, LocalDate hasta) {
+        return citas.findByTrayectoUsuarioIdAndInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(
+                usuarioId, desde.atStartOfDay(), hasta.atStartOfDay());
+    }
+
     public CitaMovilidad obtener(Long id) {
         return citas.findConTrayectoById(id).orElseThrow(() -> new RegistroNoEncontradoException("La cita"));
     }

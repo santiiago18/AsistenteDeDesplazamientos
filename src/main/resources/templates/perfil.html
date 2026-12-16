@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: cabecera('Mi cuenta')}"></head>
+<body>
+<nav th:replace="~{fragments :: navegacion}"></nav>
+<main class="container py-4">
+    <section class="panel">
+        <h1 class="h3">Mi cuenta</h1>
+        <p class="mb-1" th:text="${cuenta.nombre}"></p>
+        <p class="text-secondary" th:text="${cuenta.email}"></p>
+        <p>Has iniciado sesión con Google. Tus trayectos y tu agenda son privados.</p>
+        <a class="btn btn-primary" th:href="@{/agenda/google}">Gestionar Google Calendar</a>
+        <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Mis trayectos</a>
+    </section>
+</main>
+<footer th:replace="~{fragments :: pie}"></footer>
+</body>
+</html>

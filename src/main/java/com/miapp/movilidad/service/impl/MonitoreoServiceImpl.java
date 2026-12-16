@@ -46,7 +46,7 @@ public class MonitoreoServiceImpl implements MonitoreoService {
     }
 
     @Override
-    public List<EstadoTrayecto> listarEstados() {
+    public List<EstadoTrayecto> listarEstados(Long usuarioId) {
         List<EstadoTrayecto> estados;
         Map<Long, EjecucionMonitoreo> ultimas;
         List<EjecucionMonitoreo> recientes;
@@ -57,8 +57,8 @@ public class MonitoreoServiceImpl implements MonitoreoService {
 
         estados = new ArrayList<>();
         ultimas = new HashMap<>();
-        recientes = ejecuciones.buscarUltimasEjecuciones();
-        registrados = trayectos.listar();
+        recientes = ejecuciones.buscarUltimasEjecuciones(usuarioId);
+        registrados = trayectos.listar(usuarioId);
         for (indice = 0; indice < recientes.size(); indice++) {
             ejecucion = recientes.get(indice);
             ultimas.put(ejecucion.getTrayecto().getId(), ejecucion);

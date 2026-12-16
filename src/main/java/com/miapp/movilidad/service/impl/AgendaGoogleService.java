@@ -29,9 +29,11 @@ public class AgendaGoogleService {
     private final CustodiaGoogle custodia;
     private final ObjectMapper json;
     private final Clock reloj;
+    private final com.miapp.movilidad.security.UsuarioActual actual;
 
     public AgendaGoogleService(GoogleCalendarRepository google, VinculoGoogleRepository vinculos,
-                               CustodiaGoogle custodia, ObjectMapper json, Clock reloj) {
+                               CustodiaGoogle custodia, ObjectMapper json, Clock reloj, com.miapp.movilidad.security.UsuarioActual actual) {
+        this.actual = actual;
         this.google = google;
         this.vinculos = vinculos;
         this.custodia = custodia;
@@ -49,41 +51,44 @@ public class AgendaGoogleService {
     }
 
     @Transactional
-    public synchronized String conectar(String codigo, String pkce, String anterior) {
+    public synchronized void conectar(String codigo, String pkce) {
         GoogleCalendarRepository.Tokens tokens;
         VinculoGoogle vinculo;
         VinculoGoogle previo;
-        String navegador;
         String id;
         Instant ahora;
 
         comprobarConfiguracion();
+        var usuario = actual.obtener();
         tokens = google.intercambiar(codigo, pkce);
+        if (!custodia.coincide(usuario.getGoogleSub(), google.identidad(tokens.acceso()))) {
+            throw new GoogleCalendarException("Conecta Calendar con la misma cuenta de Google con la que has iniciado sesión.", false);
+        }
         if (tokens.refresh().isBlank()) {
             throw new GoogleCalendarException("Google no concedió acceso para sincronizar en segundo plano.", true);
         }
         ahora = reloj.instant();
-        navegador = custodia.nuevoIdentificador();
-        id = custodia.huella(navegador);
+        id = custodia.nuevoIdentificador();
         vinculo = new VinculoGoogle(id, custodia.cifrar(id + ":token", tokens.refresh()), ahora,
                 ahora.plus(DURACION_VINCULO));
+        vinculo.asignarUsuario(usuario.getId());
         vinculo.concederPermisoEscritura();
-        previo = buscarVinculo(anterior);
+        previo = vinculos.findByUsuarioId(usuario.getId()).orElse(null);
         if (previo != null) {
             copiarOrigen(previo, vinculo);
             vinculos.delete(previo);
+            vinculos.flush();
         }
         actualizar(vinculo, tokens, ahora);
         vinculos.save(vinculo);
-        return navegador;
     }
 
     @Transactional(readOnly = true)
-    public Vista consultar(String navegador) {
+    public Vista consultar() {
         VinculoGoogle vinculo;
         LocalDateTime ultimo;
 
-        vinculo = buscarVinculo(navegador);
+        vinculo = buscarVinculo();
         if (vinculo == null || !configurado()) {
             return new Vista(false, false, null, null, List.of(), null);
         }
@@ -102,21 +107,21 @@ public class AgendaGoogleService {
     }
 
     @Transactional
-    public synchronized void definirOrigen(String navegador, UbicacionTransporte ubicacion) {
+    public synchronized void definirOrigen(UbicacionTransporte ubicacion) {
         VinculoGoogle vinculo;
 
-        vinculo = buscarVinculo(navegador);
+        vinculo = buscarVinculo();
         if (vinculo == null) {
             throw new GoogleCalendarException("Conecta Google Calendar para guardar el origen habitual.", true);
         }
         vinculo.guardarOrigen(cifrar(vinculo.getId() + ":origen", ubicacion));
     }
 
-    @Transactional
-    public synchronized void crearRecordatorio(String navegador, String origen, String destino,
+    @Transactional(noRollbackFor = GoogleCalendarException.class)
+    public synchronized void crearRecordatorio(String origen, String destino,
                                                 LocalDateTime salida, LocalDateTime llegada,
                                                 int transbordos) {
-        VinculoGoogle vinculo = buscarVinculo(navegador);
+        VinculoGoogle vinculo = buscarVinculo();
         Instant ahora = reloj.instant();
         if (vinculo == null) {
             throw new GoogleCalendarException("Conecta Google Calendar para guardar el recordatorio.", true);
@@ -152,10 +157,10 @@ public class AgendaGoogleService {
     }
 
     @Transactional
-    public synchronized void desconectar(String navegador) {
+    public synchronized void desconectar() {
         VinculoGoogle vinculo;
 
-        vinculo = buscarVinculo(navegador);
+        vinculo = buscarVinculo();
         if (vinculo != null) {
             vinculos.delete(vinculo);
         }
@@ -169,7 +174,7 @@ public class AgendaGoogleService {
         if (configurado()) {
             ahora = reloj.instant();
             vinculos.deleteByVenceLessThanEqual(ahora);
-            for (VinculoGoogle vinculo : vinculos.findTop5ByReautorizarFalseAndProximaLessThanEqualAndVenceAfterOrderByProximaAsc(ahora, ahora)) {
+            for (VinculoGoogle vinculo : vinculos.findTop5ByUsuarioIdIsNotNullAndReautorizarFalseAndProximaLessThanEqualAndVenceAfterOrderByProximaAsc(ahora, ahora)) {
                 renovar(vinculo);
             }
         }
@@ -206,11 +211,8 @@ public class AgendaGoogleService {
         }
     }
 
-    private VinculoGoogle buscarVinculo(String navegador) {
-        if (navegador == null || !navegador.matches("[A-Za-z0-9_-]{43}")) {
-            return null;
-        }
-        return vinculos.findById(custodia.huella(navegador))
+    private VinculoGoogle buscarVinculo() {
+        return vinculos.findByUsuarioId(actual.id())
                 .filter(vinculo -> vinculo.getVence().isAfter(reloj.instant())).orElse(null);
     }
 

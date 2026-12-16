@@ -6,7 +6,7 @@
 <main class="container py-4">
     <header class="encabezado">
         <h1>Líneas de transporte</h1>
-        <a class="btn btn-outline-secondary" th:href="@{/lineas(manual=true)}">Gestionar líneas personalizadas</a>
+        <a th:if="${esAdministrador}" class="btn btn-outline-secondary" th:href="@{/lineas(manual=true)}">Gestionar líneas personalizadas</a>
     </header>
     <section class="panel">
         <form class="row g-2 align-items-end mb-3" method="get" th:action="@{/lineas}">

@@ -12,11 +12,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 public class MonitoreoController {
+    private final com.miapp.movilidad.security.UsuarioActual actual;
     private final MonitoreoService monitoreo;
     private final TrayectoService trayectos;
     private final AvisoTrayectoService avisos;
 
-    public MonitoreoController(MonitoreoService monitoreo, TrayectoService trayectos, AvisoTrayectoService avisos) {
+    public MonitoreoController(MonitoreoService monitoreo, TrayectoService trayectos, AvisoTrayectoService avisos, com.miapp.movilidad.security.UsuarioActual actual) {
+        this.actual = actual;
         this.monitoreo = monitoreo;
         this.trayectos = trayectos;
         this.avisos = avisos;
@@ -29,8 +31,8 @@ public class MonitoreoController {
 
     @GetMapping("/trayectos")
     public String listar(Model modelo) {
-        modelo.addAttribute("estados", monitoreo.listarEstados());
-        modelo.addAttribute("avisosPendientes", avisos.pendientes());
+        modelo.addAttribute("estados", monitoreo.listarEstados(actual.id()));
+        modelo.addAttribute("avisosPendientes", avisos.pendientes(actual.id()));
         return "trayectos";
     }
 

@@ -7,7 +7,7 @@
     <div th:replace="~{fragments :: mensajes}"></div>
     <header class="encabezado"><h1>Líneas de transporte</h1></header>
     <div class="row g-4">
-        <div class="col-12 col-lg-5">
+        <div class="col-12 col-lg-5" th:if="${esAdministrador}">
             <form class="panel" th:action="@{/lineas/guardar}" th:object="${formulario}" method="post">
                 <h2 class="h4" th:text="*{id == null ? 'Nueva línea' : 'Editar línea'}"></h2>
                 <input type="hidden" th:field="*{id}">
@@ -46,7 +46,7 @@
                         <strong th:text="|${linea.codigo} · ${linea.descripcion}|"></strong>
                         <div class="small text-secondary" th:text="${{AUTOBUS: 'Autobús', METRO: 'Metro', CERCANIAS: 'Cercanías'}[linea.tipo]}"></div>
                     </div>
-                    <div class="d-flex gap-2 align-items-center">
+                    <div class="d-flex gap-2 align-items-center" th:if="${esAdministrador}">
                         <a class="btn btn-sm btn-outline-secondary" th:href="@{/lineas/editar/{id}(id=${linea.id})}">Editar</a>
                         <form method="post" th:action="@{/lineas/eliminar/{id}(id=${linea.id})}">
                             <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>

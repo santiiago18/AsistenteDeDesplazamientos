@@ -19,10 +19,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,7 +33,6 @@ import org.springframework.web.servlet.view.RedirectView;
 @Controller
 @RequestMapping("/agenda/google")
 public class AgendaGoogleController {
-    private static final String COOKIE = "agenda_google";
     private static final String PETICION = "google.autorizacion";
     private static final String CSRF = "google.csrf";
     private final AgendaGoogleService agenda;
@@ -54,13 +51,12 @@ public class AgendaGoogleController {
     }
 
     @GetMapping
-    public String consultar(@CookieValue(name = COOKIE, required = false) String navegador,
-                            HttpSession sesion, HttpServletResponse respuesta, Model modelo) {
+    public String consultar(HttpSession sesion, HttpServletResponse respuesta, Model modelo) {
         AgendaGoogleService.Vista vista;
 
         respuesta.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         respuesta.setHeader("Referrer-Policy", "no-referrer");
-        vista = agenda.consultar(navegador);
+        vista = agenda.consultar();
         modelo.addAttribute("configurado", agenda.configurado());
         modelo.addAttribute("google", vista);
         modelo.addAttribute("csrfGoogle", csrf(sesion));
@@ -93,11 +89,9 @@ public class AgendaGoogleController {
     @GetMapping("/callback")
     public String callback(@RequestParam(required = false) String code, @RequestParam(required = false) String state,
                            @RequestParam(required = false) String error, HttpSession sesion,
-                           @CookieValue(name = COOKIE, required = false) String anterior,
                            jakarta.servlet.http.HttpServletRequest peticion, HttpServletResponse respuesta,
                            RedirectAttributes redireccion) {
         Solicitud solicitud;
-        String navegador;
 
         respuesta.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         respuesta.setHeader("Referrer-Policy", "no-referrer");
@@ -109,9 +103,8 @@ public class AgendaGoogleController {
             redireccion.addFlashAttribute("error", "La autorización de Google Calendar se canceló.");
         } else {
             try {
-                navegador = agenda.conectar(code, solicitud.verificador, anterior);
+                agenda.conectar(code, solicitud.verificador);
                 peticion.changeSessionId();
-                guardarCookie(respuesta, navegador, peticion.isSecure(), false);
                 redireccion.addFlashAttribute("mensaje", "Google Calendar conectado.");
             } catch (GoogleCalendarException excepcion) {
                 redireccion.addFlashAttribute("error", excepcion.getMessage());
@@ -123,7 +116,6 @@ public class AgendaGoogleController {
     @PostMapping("/origen")
     public String guardarOrigen(@RequestParam String csrfGoogle, @RequestParam String origen,
                                 @RequestParam double origenLat, @RequestParam double origenLon,
-                                @CookieValue(name = COOKIE, required = false) String navegador,
                                 HttpSession sesion, RedirectAttributes redireccion) {
         validarCsrf(csrfGoogle, sesion);
         if (origen.isBlank() || origen.length() > 180 || !Double.isFinite(origenLat) || !Double.isFinite(origenLon)
@@ -131,7 +123,7 @@ public class AgendaGoogleController {
             redireccion.addFlashAttribute("error", "Selecciona un punto de origen válido.");
         } else {
             try {
-                agenda.definirOrigen(navegador, new UbicacionTransporte(origen.strip(), origenLat, origenLon));
+                agenda.definirOrigen(new UbicacionTransporte(origen.strip(), origenLat, origenLon));
                 redireccion.addFlashAttribute("mensaje", "Origen habitual guardado.");
             } catch (GoogleCalendarException excepcion) {
                 redireccion.addFlashAttribute("error", excepcion.getMessage());
@@ -150,7 +142,6 @@ public class AgendaGoogleController {
                                     @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime llegadaObjetivo,
                                     @RequestParam(defaultValue = "0") int transbordos,
                                     @RequestParam(defaultValue = "false") boolean salirAhora,
-                                    @CookieValue(name = COOKIE, required = false) String navegador,
                                     HttpSession sesion, RedirectAttributes redireccion) {
         validarCsrf(csrfGoogle, sesion);
         redireccionarBusqueda(redireccion, origen, origenLat, origenLon, destino, destinoLat, destinoLon,
@@ -164,7 +155,7 @@ public class AgendaGoogleController {
             redireccion.addFlashAttribute("error", "No se pudo guardar: revisa la hora y los puntos del viaje.");
         } else {
             try {
-                agenda.crearRecordatorio(navegador, origen.strip(), destino.strip(), inicio, fin, transbordos);
+                agenda.crearRecordatorio(origen.strip(), destino.strip(), inicio, fin, transbordos);
                 redireccion.addFlashAttribute("mensaje", "Recordatorio añadido a Google Calendar: aviso emergente 10 minutos antes.");
             } catch (GoogleCalendarException excepcion) {
                 redireccion.addFlashAttribute("error", excepcion.getMessage());
@@ -174,18 +165,14 @@ public class AgendaGoogleController {
     }
 
     @PostMapping("/desconectar")
-    public String desconectar(@RequestParam String csrfGoogle, HttpSession sesion,
-                              @CookieValue(name = COOKIE, required = false) String navegador,
-                              jakarta.servlet.http.HttpServletRequest peticion, HttpServletResponse respuesta) {
+    public String desconectar(@RequestParam String csrfGoogle, HttpSession sesion) {
         validarCsrf(csrfGoogle, sesion);
-        agenda.desconectar(navegador);
-        guardarCookie(respuesta, "", peticion.isSecure(), true);
+        agenda.desconectar();
         return "redirect:/agenda/google";
     }
 
     @GetMapping("/evento")
     public String planificarEvento(@RequestParam String id,
-            @CookieValue(name = COOKIE, required = false) String navegador,
             HttpServletResponse respuesta, RedirectAttributes redireccion) {
         AgendaGoogleService.Vista vista;
         EventoGoogle evento;
@@ -193,7 +180,7 @@ public class AgendaGoogleController {
 
         respuesta.setHeader("Referrer-Policy", "no-referrer");
         respuesta.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        vista = agenda.consultar(navegador);
+        vista = agenda.consultar();
         evento = vista.eventos().stream().filter(elemento -> Objects.equals(elemento.id(), id)).findFirst().orElse(null);
         if (evento == null || vista.reautorizar()) {
             return "redirect:/agenda/google";
@@ -276,15 +263,6 @@ public class AgendaGoogleController {
         if (!custodia.coincide(csrf(sesion), valor)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
-    }
-
-    private void guardarCookie(HttpServletResponse respuesta, String valor, boolean seguro, boolean borrar) {
-        respuesta.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, "")
-                .httpOnly(true).secure(seguro).sameSite("Lax").path("/agenda/google")
-                .maxAge(Duration.ZERO).build().toString());
-        respuesta.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, valor)
-                .httpOnly(true).secure(seguro).sameSite("Lax").path("/")
-                .maxAge(borrar ? Duration.ZERO : AgendaGoogleService.DURACION_VINCULO).build().toString());
     }
 
     private record Solicitud(String estado, String verificador, Instant vence) {
