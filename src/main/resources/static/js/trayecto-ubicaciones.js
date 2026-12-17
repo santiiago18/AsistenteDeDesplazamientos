@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('#trayecto-ubicaciones');
     if (!form) return;
+    const lugar=new URLSearchParams(location.search).get("lugar");if(["Casa","Trabajo"].includes(lugar)&&!form.elements.nombre.value)form.elements.nombre.value=lugar;
     const estado = document.querySelector('#estado-ubicaciones');
     const campos = new Map(['origen', 'destino'].map(n => [n, configurarUbicacion(form, n)]));
     const marcas = new Map();

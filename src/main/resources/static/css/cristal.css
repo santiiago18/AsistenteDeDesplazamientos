@@ -1,0 +1,46 @@
+/* Tema basado en la referencia proporcionada. */
+:root{--bg:#0f1524;--ink:#e9eef7;--mute:#a5afc2;--red:#e0505b;--red-hover:#cc414d;--card:rgba(30,40,64,.65);--soft:#182237;--line:rgba(233,238,247,.13);--borde-input:var(--line);color-scheme:dark;--bs-body-color:var(--ink);--bs-secondary-color:var(--mute);--bs-body-bg:var(--bg)}
+body{font-family:Manrope,system-ui,sans-serif;background:radial-gradient(ellipse at 26% 5%,#1d2d52 0,transparent 45%),radial-gradient(ellipse at 85% 90%,#3a1f2b 0,transparent 40%),#0f1524;background-attachment:fixed;color:var(--ink)}
+h1,h2,h3,h4,.marca{font-family:Manrope,system-ui,sans-serif;letter-spacing:-.035em}h1{font-weight:600}h2{font-size:1.2rem;font-weight:600}
+.panel,.ruta-page .buscador-compacto,.hoy-resumen,.atajo-ruta,.hoy-viaje{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px -12px #0006;color:var(--ink)}
+.barra{background:#121b2ee8;border-bottom:1px solid var(--line);box-shadow:none}.nav-drawer,.offcanvas{background:#182237;color:var(--ink)}
+.form-control,.form-select,.buscador-compacto .ruta-input,.buscador-cuando .form-select,.buscador-intercambiar{background-color:#131d2f!important;border-color:var(--line)!important;color:var(--ink)!important}.form-control::placeholder{color:#8e9aaf}.form-control:focus,.form-select:focus{box-shadow:0 0 0 3px #7ea6ec33}.form-label,.ruta-label,.text-secondary,.mute,.hoy-fecha{color:var(--mute)!important}
+a,.ubicacion-rapida,.hoy-agenda{color:#f0757e}.btn-primary{background:var(--red);border-color:var(--red);color:white}.btn-outline-secondary,.btn-light{background:#ffffff0b;color:var(--ink);border-color:var(--line)}.btn-outline-primary{color:#f0757e;border-color:#e0505b80}.btn:hover{filter:brightness(1.12)}
+.portada-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}.portada-principal,.portada-lateral{display:grid;gap:24px;min-width:0}.portada-grid *{min-width:0}.portada-grid .panel,.portada-grid .hero-card{width:100%;margin:0;position:static}.portada-grid .hero-card{background:#080c16b3;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:none;overflow-wrap:anywhere}.hero-stat{background:#ffffff09}.portada-lateral .d-flex{flex-wrap:wrap}.portada-lateral .chip-estado{white-space:normal;width:auto!important;background:transparent;padding:0;color:#7ea6ec}.portada-lateral .chip-bajo{color:#4cc79a}.portada-lateral .btn{min-height:44px}.buscador-puntos{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}.buscador-punto,.ruta-input-wrap{min-width:0}.buscador-punto input{width:100%;min-width:0}.buscador-etiqueta,.buscador-sello{display:none}.buscador-cabecera h1{font-size:1.25rem!important}.buscador-acciones{flex-wrap:wrap}.buscador-boton{margin-left:auto}.atajos-lista{flex-wrap:wrap;overflow:visible}.atajo-ruta{flex:1 1 180px;max-width:100%}.atajo-icono,.hoy-calendario{background:#111b2e;color:#aabbd4}.hoy-viaje-info p,.atajo-ruta small,.hoy-vacio p{color:var(--mute)}.hoy-duracion{color:#4cc79a}.table{--bs-table-bg:transparent;--bs-table-color:var(--ink);--bs-table-border-color:var(--line)}.text-dark{color:var(--ink)!important}footer{color:var(--mute)}
+@media(max-width:1050px){.portada-grid{grid-template-columns:minmax(0,1fr)}.portada-lateral{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.portada-lateral{grid-template-columns:minmax(0,1fr)}.buscador-puntos{grid-template-columns:minmax(0,1fr) 42px}.portada-grid{gap:16px}.buscador-boton{width:100%;justify-content:center}.portada-grid .panel{padding:20px}}
+
+/* Fondos oscuros del menú y del calendario. */
+.drawer{background:#151e31;color:var(--ink);border-right:1px solid var(--line)}
+.drawer a,.drawer-top h3{color:var(--ink)}
+.drawer a:hover,.drawer a.cur{background:#26334d;color:#fff}
+.drawer-close{background:#253149;color:var(--ink)}
+.drawer-logout:hover{background:#e0505b18;color:#ff8790}
+.app-footer{background:#101726;border-color:var(--line)}
+.bg-white:has(.cal-head){background:#141e31!important;border-color:var(--line)!important}
+.cal-nav button,.agenda-event-row,.cal-week-card{background:#182338;color:var(--ink);border-color:var(--line)}
+.agenda-event-row.es-desplazamiento,.cal-week-card.es-desplazamiento,.cal-week-col.today{background:#20304a;border-color:#587bb0}
+.cal-day.has-ev{background:#293e60;color:#d9e7ff}
+.cal-day.today{background:#b83d4b;color:#fff}
+.cal-day.sel{border-color:#ff8b95;box-shadow:0 0 0 2px #e0505b33}
+.panel .seg button.on{background:#334361;color:#fff}
+.cal-nav button:hover,.agenda-event-row:hover{background:#263650;border-color:#7ea6ec}
+
+/* Perfil y acciones secundarias coherentes con el tema oscuro. */
+#perfil-dd{background:#182338;color:#e9eef7;border-color:#35415a;box-shadow:0 16px 40px #0007}
+#perfil-dd .dd-head{color:#e9eef7;border-color:#35415a}
+#perfil-dd a,#perfil-dd button{color:#e9eef7}
+#perfil-dd a:hover,#perfil-dd button:hover,#perfil-dd a:focus-visible,#perfil-dd button:focus-visible{background:#293951;color:#fff}
+#perfil-dd .dd-logout{color:#ff929b}
+#perfil-dd .dd-logout:hover{background:#442633;color:#ffdce0}
+.btn-outline-primary,.btn-outline-danger{
+ --bs-btn-color:#ffb1b8;--bs-btn-bg:#302536;--bs-btn-border-color:#87505e;
+ --bs-btn-hover-color:#fff;--bs-btn-hover-bg:#633444;--bs-btn-hover-border-color:#dd7a88;
+ --bs-btn-active-color:#fff;--bs-btn-active-bg:#853e50;--bs-btn-active-border-color:#f18a97;
+ --bs-btn-disabled-color:#bd98a1;--bs-btn-disabled-bg:#272230;--bs-btn-disabled-border-color:#59404b;
+ background-color:var(--bs-btn-bg);color:var(--bs-btn-color);border-color:var(--bs-btn-border-color)
+}
+.btn-outline-primary:hover,.btn-outline-danger:hover{background-color:var(--bs-btn-hover-bg);color:var(--bs-btn-hover-color);border-color:var(--bs-btn-hover-border-color)}
+.btn-outline-primary:focus-visible,.btn-outline-danger:focus-visible{background:#633444;color:#fff;outline:2px solid #ffb1b8;outline-offset:3px;box-shadow:none}
+.btn-outline-primary:active,.btn-outline-primary.active,.btn-outline-danger:active,.btn-outline-danger.active{background:#853e50!important;color:#fff!important;border-color:#f18a97!important}
+.btn-outline-primary:disabled,.btn-outline-primary.disabled,.btn-outline-danger:disabled,.btn-outline-danger.disabled{background:#272230;color:#bd98a1;border-color:#59404b}

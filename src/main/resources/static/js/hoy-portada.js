@@ -1,0 +1,1 @@
+document.addEventListener('DOMContentLoaded',()=>{if(!document.querySelector('.inicio-page'))return;const op=document.querySelector('.hoy-opciones'),cont=document.querySelector('.hoy-opciones-contenido'),mapa=document.querySelector('#selector-ubicacion');if(op&&cont&&mapa)op.append(cont,mapa);});

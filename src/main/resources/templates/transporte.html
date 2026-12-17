@@ -6,9 +6,10 @@
 <main class="container py-4 py-lg-5">
     <div th:replace="~{fragments :: mensajes}"></div>
     <header class="encabezado">
-        <h1>Datos de transporte</h1>
+        <h1>Transporte: líneas y datos</h1>
         <a th:href="@{/trayectos}" class="btn btn-outline-secondary">Mis trayectos</a>
     </header>
+    <nav class="d-flex gap-2 mb-4" aria-label="Secciones de transporte"><a class="btn btn-outline-secondary" href="/lineas">Líneas</a><a class="btn btn-primary" href="/transporte" aria-current="page">Estado de los datos</a></nav>
     <section class="panel mb-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <h2 class="h4 mb-0">Horarios programados y versionado</h2>

@@ -15,7 +15,7 @@ function prepararMapaComodo(mapa) {
             document.body.style.overflow = 'hidden';
         } else document.body.style.overflow = scrollAnterior;
         contenedor.classList.toggle('mapa-ampliado',valor);
-        boton.textContent = valor ? '↙ Reducir mapa' : '⛶ Ampliar mapa';
+        boton.innerHTML = valor ? '<span class="material-symbols-outlined" aria-hidden="true">close_fullscreen</span> Reducir mapa' : '<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span> Ampliar mapa';
         boton.setAttribute('aria-expanded',String(valor));
         if(valor) {mapa.scrollWheelZoom.enable();boton.focus();}
         else if(focoAnterior?.isConnected) focoAnterior.focus();
@@ -24,7 +24,7 @@ function prepararMapaComodo(mapa) {
     control.onAdd = () => {
         const caja = leaflet.DomUtil.create('div','leaflet-bar mapa-control-comodo');
         boton = document.createElement('button');boton.type='button';
-        boton.textContent='⛶ Ampliar mapa';boton.setAttribute('aria-expanded','false');
+        boton.innerHTML='<span class="material-symbols-outlined" aria-hidden="true">open_in_full</span> Ampliar mapa';boton.setAttribute('aria-expanded','false');
         boton.title='Ampliar mapa. Pulsa Escape para volver.';
         caja.append(boton);
         leaflet.DomEvent.disableClickPropagation(caja);

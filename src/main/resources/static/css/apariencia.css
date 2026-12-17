@@ -1,0 +1,63 @@
+:root{--bg:var(--tema-bg);--card:var(--tema-card);--ink:var(--tema-ink);--mute:var(--tema-mute);--line:var(--tema-line);--soft:var(--tema-soft);--red:var(--tema-pri)}body{background:var(--bg);color:var(--ink)}.barra{background:var(--tema-head)}.barra-brand:hover{color:var(--tema-pri);text-decoration:underline}.panel,.ruta-page .buscador-compacto,.atajo-ruta,.hoy-viaje,.drawer,#perfil-dd,.app-footer{background:var(--card);color:var(--ink);border-color:var(--line)}.form-control,.form-select,.buscador-compacto .ruta-input,.buscador-cuando .form-select,.buscador-intercambiar{background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important}.btn-primary{background:var(--tema-pri)!important;color:var(--tema-pi)!important;border-color:var(--tema-pri)!important}.btn-outline-primary,.btn-outline-secondary,.btn-light,.seg button,.mapa-control-comodo button{background:var(--soft)!important;color:var(--ink)!important;border-color:var(--line)!important}.seg button.on,[data-punto][aria-pressed=true]{background:var(--tema-pri)!important;color:var(--tema-pi)!important}.drawer a,#perfil-dd a,#perfil-dd button,#perfil-dd .dd-head{color:var(--ink)}a,.ubicacion-rapida{color:var(--ink)}.portada-grid .hero-card{background:var(--tema-hero);color:white}.buscador-puntos{gap:16px}.hoy-opciones{margin-top:24px}.hoy-opciones summary{min-height:44px;cursor:pointer}.atajo-ruta{box-shadow:none}.btn,button{min-height:44px}:focus-visible{outline:3px solid var(--tema-pri);outline-offset:3px}[data-punto].punto-listo::after{content:' ✓ Marcado'}.mapa-control-comodo button{color:var(--ink)!important}.app-footer a:hover{text-decoration:underline}.form-control::placeholder{color:var(--mute)}
+
+.correo-cuenta{font-weight:700;color:var(--ink);font-size:1.05rem}.btn-eliminar-datos{background:#b4232d!important;color:#fff!important;border:1px solid #b4232d!important;min-height:44px}.btn-eliminar-datos:hover{background:#8c1821!important;color:#fff!important}.paleta-opcion{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;margin:6px 0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;text-align:left}.paleta-opcion[aria-pressed=true]{border:2px solid var(--tema-pri)}.paleta-muestras{display:flex;width:120px;height:24px;border:1px solid var(--line);border-radius:5px;overflow:hidden}.paleta-muestras i{flex:1}.modo-oscuro-control{display:flex;align-items:center;gap:16px;margin-top:22px;font-weight:600}.modo-oscuro-control input{width:44px;height:24px;accent-color:var(--tema-pri)}.modo-oscuro-pista{color:var(--mute)}.inicio-page .ubicacion-rapida{display:block;width:max-content;margin:6px 0 0;padding:7px 12px;background:var(--soft);border:1px solid var(--line);border-radius:9px;color:var(--ink);font-weight:700}.inicio-page .buscador-label-fila{display:block}.inicio-page .ruta-label{font-weight:700;color:var(--ink)!important}.inicio-page .buscador-intercambiar{background:var(--soft)!important;border:2px solid var(--tema-pri)!important}.seg .material-symbols-outlined{font-size:19px;vertical-align:middle}.seg button{display:inline-flex;align-items:center;gap:5px}.hoy-acciones{display:flex;justify-content:flex-end;margin-top:16px}.hoy-acciones .buscador-boton{min-height:48px;font-weight:700}.ruta-mapa-selector [data-punto][aria-pressed=true]{background:var(--tema-pri)!important;color:var(--tema-pi)!important}
+
+/* Iconografía y respuesta de los controles compartidos. */
+.material-symbols-outlined{font-size:20px;line-height:1;vertical-align:middle;font-weight:normal;flex:none}
+.ib,.drawer-close,.buscador-intercambiar{display:inline-flex;align-items:center;justify-content:center}
+.drawer-close{width:44px;height:44px;background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+.drawer-close:hover{background:var(--tema-pri)!important;color:var(--tema-pi)!important;transform:scale(1.05)}
+.drawer a .material-symbols-outlined,.drawer-logout .material-symbols-outlined{width:22px;text-align:center}
+.drawer .drawer-logout,#nav-drawer .drawer-logout .material-symbols-outlined{color:#b4232d!important}
+.drawer .drawer-logout:hover{background:#b4232d!important;color:#fff!important}
+.drawer .drawer-logout:hover .material-symbols-outlined{color:#fff!important}
+.dd-logout{color:#b4232d!important}
+.dd-logout:hover{background:#b4232d!important;color:#fff!important}
+.ubicacion-rapida,.inicio-page .ubicacion-rapida{display:inline-flex;align-items:center;gap:7px;min-height:44px;margin:10px 0 0;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-weight:700}
+.ubicacion-rapida:hover,.ubicacion-rapida:focus-visible{background:var(--tema-pri);border-color:var(--tema-pri);color:var(--tema-pi);transform:translateY(-2px);box-shadow:0 4px 12px #0002}
+.buscador-intercambiar:hover,.buscador-intercambiar:focus-visible{background:var(--tema-pri)!important;border-color:var(--tema-pri)!important;color:var(--tema-pi)!important;transform:scale(1.08)}
+.buscador-intercambiar,.ubicacion-rapida,.buscador-boton,.drawer-close{transition:background .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease}
+.buscador-boton:hover,.buscador-boton:focus-visible{filter:brightness(.88);transform:translateY(-2px);box-shadow:0 5px 14px #0003}
+.buscador-boton .material-symbols-outlined{font-size:21px}
+.ruta-paso-icono.material-symbols-outlined{display:inline-flex;align-items:center;justify-content:center;font-size:19px}
+.etapa-pill .material-symbols-outlined,.mapa-control-comodo .material-symbols-outlined{font-size:18px}
+.mapa-control-comodo button{display:inline-flex;align-items:center;gap:5px}
+@media(max-width:650px){.buscador-intercambiar:hover{transform:rotate(90deg) scale(1.08)}}
+/* Alineación de los controles de búsqueda y distintivos de línea. */
+.barra-brand .logo,.atajo-icono.material-symbols-outlined{display:inline-flex;align-items:center;justify-content:center;line-height:1;padding:0;flex-shrink:0}
+.barra-brand .logo{font-size:26px;width:44px;height:44px}
+.buscador-puntos{align-items:start!important}.buscador-punto{align-self:start!important}.buscador-intercambiar{align-self:start!important;margin-top:40px}
+.inicio-page .ubicacion-rapida,.ubicacion-rapida{font-size:13px;padding:4px 9px;margin-top:6px;min-height:44px}.ubicacion-rapida .material-symbols-outlined{font-size:18px}
+.ruta-paso-icono.codigo-linea{font-family:inherit;font-size:12px!important;font-weight:700;letter-spacing:-.3px;white-space:nowrap;min-width:38px}
+.catalogo-transporte td a{color:#0863b8;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+#trayecto-ubicaciones .form-control-plaintext{font-weight:700;color:var(--ink)}
+#trayecto-ubicaciones [data-marcar=origen]{order:0}#intercambiar-trayecto{order:1;background:var(--tema-head)!important;color:#fff!important}#trayecto-ubicaciones [data-marcar=destino]{order:2}
+@media(max-width:650px){.buscador-intercambiar{margin-top:40px}}
+/* Calendario: los colores proceden de la paleta activa. */
+.bg-white:has(.cal-head){background:var(--soft)!important;color:var(--ink);border-color:var(--line)!important}
+.cal-head,.cal-week-col-head,.agenda-day-header{color:var(--ink)}
+.cal-nav button{background:var(--card);color:var(--ink);border-color:var(--line);min-width:44px}
+.cal-nav button:hover{background:var(--tema-pri);color:var(--tema-pi);border-color:var(--tema-pri)}
+.cal-day{background:var(--card);color:var(--ink)}
+.cal-day.has-ev{background:var(--card);color:var(--ink);border-color:var(--tema-pri)}
+.cal-day.today{background:var(--tema-pri);color:var(--tema-pi)}
+.cal-day.sel{border-color:var(--ink);box-shadow:0 0 0 2px var(--card)}
+.cal-day.today .cal-dot{background:var(--tema-pi)}
+.agenda-event-row,.agenda-event-row.es-desplazamiento,.cal-week-card,.cal-week-card.es-desplazamiento{background:var(--card);color:var(--ink);border-color:var(--line)}
+.agenda-event-row:hover{background:var(--soft);border-color:var(--tema-pri)}
+.cal-week-col,.cal-week-col.today{background:var(--soft);color:var(--ink);border-color:var(--line)}
+.cal-week-col.today{border-top:3px solid var(--tema-pri)}
+.agenda-event-row .btn,.cal-week-card .btn{background:var(--tema-pri)!important;color:var(--tema-pi)!important;border-color:var(--tema-pri)!important;min-height:44px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.agenda-event-row .btn:hover,.cal-week-card .btn:hover{filter:brightness(.9)}
+/* Buscador: opciones y búsqueda comparten una fila compacta. */
+.inicio-page #busqueda-ruta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 16px;padding:24px}
+.inicio-page .buscador-puntos,.inicio-page #estado-origen-actual{grid-column:1/-1}
+.inicio-page .hoy-acciones{grid-column:2;grid-row:2;margin:0;align-self:center}
+.inicio-page .hoy-opciones{grid-column:1;grid-row:2;margin:0;align-self:center}
+.inicio-page .hoy-opciones summary{display:flex;align-items:center;gap:8px;min-height:48px}
+.inicio-page .hoy-opciones summary::before{content:'+';font-size:20px}
+.inicio-page .hoy-opciones[open]{grid-column:1/-1;grid-row:3}
+.inicio-page .hoy-opciones[open] summary::before{content:'−'}
+.inicio-page .buscador-label-fila{min-height:24px;margin-bottom:8px}
+.inicio-page .buscador-intercambiar{margin-top:32px}
+@media(max-width:650px){.inicio-page #busqueda-ruta{padding:18px;gap:12px}.inicio-page .hoy-acciones{grid-column:1/-1;grid-row:3}.inicio-page .hoy-opciones{grid-column:1/-1;grid-row:2}.inicio-page .hoy-opciones[open]{grid-row:2}.inicio-page .hoy-acciones .buscador-boton{width:100%}.agenda-event-row{flex-wrap:wrap}.agenda-event-row .btn{margin-left:auto}}

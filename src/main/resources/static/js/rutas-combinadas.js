@@ -79,6 +79,8 @@ function configurarUbicacion(formulario, nombre) {
 function prepararMapaBusqueda(formulario, campos) {
     const selector = document.querySelector("#selector-ubicacion");
     const botones = selector.querySelectorAll("button[data-punto]");
+    function refrescarPuntos(){for(const b of botones){const c=campos.get(b.dataset.punto);b.classList.toggle('punto-listo',!!(c.latitud.value&&c.longitud.value));}}
+    campos.forEach(c=>{c.texto.addEventListener('ubicacion',refrescarPuntos);c.texto.addEventListener('input',refrescarPuntos);});refrescarPuntos();
     const marcas = new Map();
     let mapa;
     let activo = "origen";
@@ -277,7 +279,7 @@ function prepararResultado(resultado) {
             const caja = L.DomUtil.create("div", "leaflet-bar mapa-control-comodo");
             const b = document.createElement("button");
             b.type = "button";
-            b.textContent = "🎯 Centrar";
+            b.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">center_focus_strong</span> Centrar';
             b.title = "Centrar ruta completa";
             L.DomEvent.disableClickPropagation(caja);
             b.addEventListener("click", () => {
@@ -362,7 +364,7 @@ function colorearEtapas(resultado) {
         if (icono && etapa.classList.contains("paso-transporte")) {
             icono.style.backgroundColor = color;
             const codigo = extraerCodigoLinea(etapa.dataset.linea);
-            if (codigo) icono.textContent = codigo;
+            if (codigo) { icono.classList.remove('material-symbols-outlined'); icono.classList.add('codigo-linea'); icono.textContent = codigo; }
         }
     });
 }
@@ -378,7 +380,7 @@ function rellenarResumenTarjetas(resultado) {
             const mins = minutosEntre(paso.dataset.desde, paso.dataset.hasta);
             if (esPie) {
                 if (idx === 0 && mins > 0) {
-                    chips.push({tipo: "pie", texto: `🚶 ${mins}m`});
+                    chips.push({tipo: "pie", icono: "directions_walk", texto: `${mins} min`});
                 }
                 return;
             }
@@ -387,10 +389,10 @@ function rellenarResumenTarjetas(resultado) {
             const color = colorTransporte(paso.dataset.linea, paso.dataset.red);
             let texto = codigo || paso.dataset.linea || "Transporte";
             if (red.includes("metro")) texto = `M ${codigo || ""}`.trim();
-            else if (red.includes("emt") || red.includes("urbano") || red.includes("interurbano")) texto = `🚌 ${codigo || ""}`.trim();
-            else if (red.includes("cercan")) texto = `🚆 ${codigo || ""}`.trim();
-            else if (red.includes("coche")) texto = `🚗 Coche (${mins ?? ""}m)`.trim();
-            chips.push({tipo: "transporte", texto, color});
+            let icono = "train";
+            if (red.includes("emt") || red.includes("urbano") || red.includes("interurbano")) icono = "directions_bus";
+            else if (red.includes("coche")) { icono = "directions_car"; texto = `Coche (${mins ?? ""} min)`; }
+            chips.push({tipo: "transporte", icono, texto, color});
         });
 
         cont.innerHTML = "";
@@ -408,7 +410,11 @@ function rellenarResumenTarjetas(resultado) {
             const pill = document.createElement("span");
             pill.className = c.tipo === "pie" ? "etapa-pill etapa-pie" : "etapa-pill";
             if (c.color) pill.style.backgroundColor = c.color;
-            pill.textContent = c.texto;
+            const icono = document.createElement("span");
+            icono.className = "material-symbols-outlined";
+            icono.setAttribute("aria-hidden", "true");
+            icono.textContent = c.icono;
+            pill.append(icono, document.createTextNode(` ${c.texto}`));
             cont.appendChild(pill);
         });
     });

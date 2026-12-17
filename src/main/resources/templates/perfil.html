@@ -8,15 +8,15 @@
     <section class="panel mb-4">
         <h1 class="h3">Mi cuenta</h1>
         <p class="mb-1 fw-semibold" th:text="${cuenta.nombre}"></p>
-        <p class="text-secondary" th:text="${cuenta.email}"></p>
+        <p class="correo-cuenta" th:text="${cuenta.email}"></p>
         <p>Has iniciado sesión con Google. Tus trayectos y tu agenda son privados.</p>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-primary" th:href="@{/agenda/google}">Gestionar Google Calendar</a>
-            <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Mis trayectos</a>
+
         </div>
     </section>
 
-    <section class="panel mb-4">
+<section class="panel my-4" id="apariencia"><h2>Apariencia</h2><p>Elige una paleta para este navegador.</p><div id="paletas-opciones" role="group" aria-label="Paleta de colores"></div><label class="modo-oscuro-control"><span>Negro Total · modo oscuro</span><input type="checkbox" id="modo-oscuro"><span class="modo-oscuro-pista">Desactivado</span></label><p id="apariencia-estado" role="status"></p></section>    <section class="panel mb-4">
         <h2 class="h4 mb-3">Centro de privacidad</h2>
         <div class="row g-3">
             <div class="col-12 col-md-6">
@@ -43,7 +43,7 @@
         <p class="small text-secondary">Esta acción borra de forma permanente tu perfil, trayectos, historial de análisis, avisos, citas y vínculos con Google Calendar.</p>
         <form method="post" th:action="@{/perfil/eliminar-datos}" class="d-flex flex-wrap gap-2 align-items-center">
             <input class="form-control w-auto" name="confirmacion" placeholder="Escribe ELIMINAR" autocomplete="off" required>
-            <button class="btn btn-primary" type="submit">Eliminar todos mis datos</button>
+            <button class="btn btn-eliminar-datos" type="submit">Eliminar todos mis datos</button>
         </form>
     </section>
 </main>

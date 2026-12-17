@@ -1,14 +1,1 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const modo = document.querySelector('#modo-salida');
-    const bloque = document.querySelector('#hora-programada');
-    const llegada = document.querySelector('#llegada');
-    if (!modo || !bloque || !llegada) return;
-    function actualizar() {
-        const ahora = modo.value === 'true';
-        bloque.hidden = ahora;
-        llegada.disabled = ahora;
-        llegada.required = !ahora;
-    }
-    modo.addEventListener('change', actualizar);
-    actualizar();
-});
+document.addEventListener('DOMContentLoaded',()=>{const modo=document.querySelector('#modo-salida'),bloque=document.querySelector('#hora-programada'),hora=document.querySelector('#hora-elegida'),llegada=document.querySelector('#llegada');if(!modo||!bloque||!hora||!llegada)return;const local=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,16)};const hoy=()=>local(new Date()).slice(0,10);const actualizar=()=>{const programado=modo.value!=='true';bloque.hidden=!programado;hora.required=programado;hora.disabled=!programado;if(programado&&hora.value)llegada.value=hoy()+'T'+hora.value;else llegada.value='';};if(llegada.value)hora.value=llegada.value.slice(11,16);function opciones(){modo.querySelectorAll('[data-rapida]').forEach(x=>x.remove());const base=new Date();for(let i=1;i<=3;i++){const f=new Date(base);f.setSeconds(0,0);f.setMinutes(Math.floor(f.getMinutes()/5)*5+i*5);const v=local(f);const o=new Option('Llegar a las '+v.slice(11),v);o.dataset.rapida='1';modo.add(o);}}opciones();modo.addEventListener('change',()=>{const o=modo.selectedOptions[0];if(o?.dataset.rapida){hora.value=o.value.slice(11);llegada.value=o.value;bloque.hidden=true;hora.disabled=true;hora.required=false;}else actualizar();});hora.addEventListener('change',actualizar);if(modo.value==='false'&&!hora.value)hora.value=local(new Date()).slice(11);actualizar();});

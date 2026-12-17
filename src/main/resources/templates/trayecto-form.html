@@ -30,13 +30,13 @@
                 <div class="text-danger small" th:errors="*{__${punto}__Nombre}"></div>
                 <div class="text-danger small" th:errors="*{__${punto}__Lat}"></div>
                 <div class="text-danger small" th:errors="*{__${punto}__Lon}"></div>
-                <button type="button" class="btn btn-link btn-sm px-0" th:attr="data-ubicacion-actual=${punto}">⌖ Mi ubicación actual</button>
+                <button type="button" class="btn btn-link btn-sm px-0" th:attr="data-ubicacion-actual=${punto}"><span class="material-symbols-outlined" aria-hidden="true">my_location</span> Mi ubicación actual</button>
             </div>
             <div class="col-12">
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-2" role="group" aria-label="Punto que quieres marcar">
                     <button type="button" class="btn btn-sm btn-primary" data-marcar="origen" aria-pressed="true">A · Marcar origen</button>
                     <button type="button" class="btn btn-sm btn-outline-primary" data-marcar="destino" aria-pressed="false">B · Marcar destino</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="intercambiar-trayecto">⇄ Intercambiar</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="intercambiar-trayecto"><span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span> Intercambiar</button>
                 </div>
                 <p id="estado-ubicaciones" class="small text-secondary" role="status" aria-live="polite">Busca una dirección o toca el mapa para marcar el origen. Puedes mover los marcadores.</p>
                 <div id="mapa-trayecto" class="mapa-trayecto" aria-label="Mapa de origen y destino"></div>

@@ -85,6 +85,7 @@ public class RutasCombinadasController {
             var citasHoy = agenda.listarDelUsuario(actual.id(), hoy, hoy.plusDays(1));
             modelo.addAttribute("citasHoy", citasHoy.stream().limit(3).toList());
             modelo.addAttribute("totalHoy", citasHoy.size());
+            modelo.addAttribute("proximaCita", citasHoy.stream().filter(c -> !c.getInicio().isBefore(LocalDateTime.now(reloj))).findFirst().orElse(null));
             modelo.addAttribute("fechaHoy", hoy);
             modelo.addAttribute("ahora", LocalDateTime.now(reloj));
         }

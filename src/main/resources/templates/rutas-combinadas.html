@@ -6,26 +6,23 @@
 <main class="container py-4 ruta-page" th:classappend="${portada} ? 'inicio-page' : ''">
     <div th:replace="~{fragments :: mensajes}"></div>
 
-    <div th:if="${portada}" class="mb-4">
-        <div class="mute sm fw-semibold text-capitalize" th:text="${#temporals.format(fechaHoy, 'EEEE d ''de'' MMMM yyyy')}"></div>
-        <h1 class="mt-1" th:text="${usuarioNombre != null && !usuarioNombre.isBlank() ? 'Hola, ' + usuarioNombre : 'Asistente de Desplazamientos'}">Hola</h1>
-    </div>
-
-    <div th:class="${portada} ? 'row g-4 align-items-start' : ''">
-        <div th:class="${portada} ? 'col-12 col-lg-8 d-grid gap-4' : ''">
+    <header th:if="${portada}" class="hoy-saludo"><h1>¿A dónde vamos?</h1></header>
+    <div th:class="${portada} ? 'portada-grid' : ''">
+        <div th:class="${portada} ? 'portada-principal' : ''">
             <form th:action="@{/rutas}" method="get" th:object="${busqueda}" class="panel ruta-busqueda buscador-compacto"
                   th:classappend="${portada} ? '' : ' mb-4'"
                   id="busqueda-ruta" th:data-lugares="@{/rutas/lugares}">
-                <div class="buscador-cabecera"><div><span class="buscador-etiqueta">PLANIFICADOR</span><h1>¿A dónde quieres ir?</h1></div><span class="buscador-sello">Tu mejor ruta, a un paso</span></div>
+                <div th:unless="${portada}" class="buscador-cabecera"><h2 th:text="${portada ? '¿A dónde vamos?' : '¿A dónde quieres ir?'}">¿A dónde vamos?</h2></div>
                 <input type="hidden" name="calcular" value="true">
                 <div class="buscador-puntos">
                     <div class="buscador-punto" th:each="campo : ${ {'origen','destino'} }">
-                        <div class="buscador-label-fila"><label class="form-label ruta-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Desde' : 'Hasta'}"></label><button th:if="${campo == 'origen'}" type="button" id="origen-ubicacion-actual" class="ubicacion-rapida">⌖ Mi ubicación actual</button></div>
+                        <div class="buscador-label-fila"><label class="form-label ruta-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Desde' : 'Hasta'}"></label></div>
                         <div class="ruta-input-wrap">
                             <span class="ruta-input-dot" th:classappend="${campo == 'origen' ? 'dot-origen' : 'dot-destino'}"></span>
                             <input class="form-control ruta-input" th:field="*{__${campo}__}" th:list="|${campo}-paradas|"
                                    autocomplete="off" maxlength="180" th:placeholder="${campo == 'origen' ? 'Ej. Calle Mayor, Madrid' : 'Ej. UAX, Villanueva de la Cañada'}" required>
                         </div>
+                        <button th:if="${campo == 'origen'}" type="button" id="origen-ubicacion-actual" class="ubicacion-rapida"><span class="material-symbols-outlined" aria-hidden="true">my_location</span> Usar mi ubicación</button>
                         <datalist th:id="|${campo}-paradas|"></datalist>
                         <input type="hidden" th:field="*{__${campo}__Lat}">
                         <input type="hidden" th:field="*{__${campo}__Lon}">
@@ -33,25 +30,27 @@
                         <div class="text-danger small" th:errors="*{__${campo}__Lat}"></div>
                         <div class="text-danger small" th:errors="*{__${campo}__Lon}"></div>
                     </div>
-                    <button type="button" class="buscador-intercambiar" id="intercambiar-puntos" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino">⇄</button>
+                    <button type="button" class="buscador-intercambiar" id="intercambiar-puntos" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino"><span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span></button>
                 </div>
                 <p id="estado-origen-actual" class="small text-secondary mt-2 mb-0" role="status" aria-live="polite" hidden></p>
-                <div class="buscador-acciones">
+                <div th:if="${portada}" class="hoy-acciones"><button type="submit" class="btn btn-primary buscador-boton"><span class="material-symbols-outlined" aria-hidden="true">search</span> Buscar rutas</button></div>
+                <details th:if="${portada}" class="hoy-opciones"><summary>Opciones</summary></details>
+                <div th:class="${portada} ? 'buscador-acciones hoy-opciones-contenido' : 'buscador-acciones'">
                     <div class="buscador-cuando"><label for="modo-salida" class="visually-hidden">Cuándo viajar</label><select name="salirAhora" id="modo-salida" class="form-select"><option value="true" th:selected="${busqueda.salirAhora}">Salir ahora</option><option value="false" th:selected="${!busqueda.salirAhora and (param.calcular != null or param.trayecto != null)}">Llegar a una hora</option></select></div>
-                    <div id="hora-programada"><label for="llegada" class="visually-hidden">Fecha y hora de llegada</label><input class="form-control" type="datetime-local" th:field="*{llegada}" required><div class="text-danger small" th:errors="*{llegada}"></div></div>
+                    <div id="hora-programada"><label for="llegada" class="visually-hidden">Fecha y hora de llegada</label><input class="form-control" type="time" id="hora-elegida" required><input type="hidden" th:field="*{llegada}"><div class="text-danger small" th:errors="*{llegada}"></div></div>
                     <input type="hidden" th:field="*{modo}" id="campo-modo">
                     <div class="seg" role="group" aria-label="Modo de viaje" id="selector-modo">
-                        <button type="button" data-modo="TRANSPORTE" th:classappend="${busqueda.modo == null || busqueda.modo == 'TRANSPORTE'} ? 'on' : ''">Transporte</button>
-                        <button type="button" data-modo="BUS" th:classappend="${busqueda.modo == 'BUS'} ? 'on' : ''">Solo bus</button>
-                        <button type="button" data-modo="COCHE" th:classappend="${busqueda.modo == 'COCHE'} ? 'on' : ''">En coche</button>
+                        <button type="button" data-modo="TRANSPORTE" th:classappend="${busqueda.modo == null || busqueda.modo == 'TRANSPORTE'} ? 'on' : ''"><span class="material-symbols-outlined" aria-hidden="true">train</span> Transporte</button>
+                        <button type="button" data-modo="BUS" th:classappend="${busqueda.modo == 'BUS'} ? 'on' : ''"><span class="material-symbols-outlined" aria-hidden="true">directions_bus</span> Solo bus</button>
+                        <button type="button" data-modo="COCHE" th:classappend="${busqueda.modo == 'COCHE'} ? 'on' : ''"><span class="material-symbols-outlined" aria-hidden="true">directions_car</span> En coche</button>
                     </div>
-                    <button type="submit" class="btn btn-primary buscador-boton">Buscar rutas <span aria-hidden="true">→</span></button>
+                    <button th:unless="${portada}" type="submit" class="btn btn-primary buscador-boton"><span class="material-symbols-outlined" aria-hidden="true">search</span> Buscar rutas</button>
                 </div>
                 <details id="selector-ubicacion" class="ruta-mapa-selector mt-3" hidden>
-                    <summary><span class="ruta-mapa-pin">⌖</span> Elegir en el mapa</summary>
+                    <summary><span class="ruta-mapa-pin material-symbols-outlined" aria-hidden="true">map</span> Elegir en el mapa</summary>
                     <div class="d-flex flex-wrap gap-2 my-3" role="group" aria-label="Punto a elegir">
-                        <button class="btn btn-sm btn-outline-primary" type="button" data-punto="origen" aria-pressed="true">Marcar origen</button>
-                        <button class="btn btn-sm btn-outline-primary" type="button" data-punto="destino" aria-pressed="false">Marcar destino</button>
+                        <button class="btn btn-sm btn-outline-primary" type="button" data-punto="origen" aria-pressed="true">A · Origen</button>
+                        <button class="btn btn-sm btn-outline-primary" type="button" data-punto="destino" aria-pressed="false">B · Destino</button>
                     </div>
                     <div id="mapa-busqueda" class="mapa-busqueda rounded-4" aria-label="Mapa para marcar origen y destino"></div>
                     <p class="small text-secondary mt-2 mb-0">Selecciona primero el punto que vas a marcar y después pulsa sobre el mapa.</p>
@@ -59,41 +58,26 @@
             </form>
 
             <section class="atajos-rutas mb-0" th:if="${portada}" aria-label="Tus trayectos guardados">
-                <div class="atajos-titulo"><h2>Trayectos favoritos</h2><a href="/trayectos">Ver Mis trayectos →</a></div>
+                <div class="atajos-titulo"><h2>Favoritos y recientes</h2><a href="/trayectos">Ver todos</a></div>
                 <div class="atajos-lista">
-                    <a class="atajo-ruta" th:each="guardado : ${accesosRapidos}" th:href="@{/rutas(trayecto=${guardado.id})}">
-                        <span class="atajo-icono" aria-hidden="true" th:text="${guardado.favorito ? '★' : '↗'}">★</span>
+                    <a class="atajo-ruta" href="/trayectos/nuevo?lugar=Casa"><span class="material-symbols-outlined" aria-hidden="true">home</span><span><strong>Casa</strong><small>Configurar lugar</small></span></a>
+                    <a class="atajo-ruta" href="/trayectos/nuevo?lugar=Trabajo"><span class="material-symbols-outlined" aria-hidden="true">work</span><span><strong>Trabajo</strong><small>Configurar lugar</small></span></a>
+                    <a class="atajo-ruta" th:attr="data-destino=${guardado.destinoNombre},data-lat=${guardado.destinoLat},data-lon=${guardado.destinoLon}" th:each="guardado : ${accesosRapidos}" th:href="@{/rutas(trayecto=${guardado.id})}">
+                        <span class="atajo-icono material-symbols-outlined" aria-hidden="true" th:text="${guardado.favorito ? 'star' : 'route'}">star</span>
                         <span><strong th:text="${guardado.nombre}"></strong><small th:text="${guardado.destinoNombre}"></small></span>
                     </a>
                     <a class="atajo-ruta atajo-nuevo" href="/trayectos/nuevo">
-                        <span class="atajo-icono" aria-hidden="true">＋</span>
+                        <span class="atajo-icono material-symbols-outlined" aria-hidden="true">add</span>
                         <span><strong>Guardar trayecto</strong><small>Tus sitios habituales a mano</small></span>
                     </a>
                 </div>
             </section>
 
-            <section th:if="${portada}" class="hoy-resumen mb-0" aria-labelledby="hoy-titulo">
-                <div class="hoy-cabecera">
-                    <div><p class="hoy-fecha" th:text="${#temporals.format(fechaHoy, 'dd/MM/yyyy')}"></p><h2 id="hoy-titulo">Tu día de un vistazo</h2></div>
-                    <a class="hoy-agenda" href="/agenda">Ver agenda <span aria-hidden="true">↗</span></a>
-                </div>
-                <div class="hoy-vacio" th:if="${#lists.isEmpty(citasHoy)}">
-                    <span class="hoy-calendario" aria-hidden="true">▦</span>
-                    <div><strong>Hoy tienes el camino libre</strong><p>No hay viajes programados en tu agenda. Busca una ruta o añade tu próxima cita.</p></div>
-                    <a href="/agenda" class="btn btn-outline-primary btn-sm">Organizar mi día</a>
-                </div>
-                <div class="hoy-viajes" th:unless="${#lists.isEmpty(citasHoy)}">
-                    <a class="hoy-viaje" th:each="cita : ${citasHoy}" th:href="@{/agenda/{id}(id=${cita.id})}">
-                        <div class="hoy-hora"><time th:text="${#temporals.format(cita.inicio,'HH:mm')}"></time><span th:text="${cita.inicio.isBefore(ahora)} ? 'Hora pasada' : 'Hoy'"></span></div>
-                        <div class="hoy-viaje-info"><strong th:text="${cita.titulo}"></strong><p><span th:text="${cita.trayecto.origenNombre}"></span> → <span th:text="${cita.trayecto.destinoNombre}"></span></p><span class="hoy-duracion" th:text="${cita.trayecto.minutosBase > 0 ? cita.trayecto.minutosBase + ' min habituales · Ver plan →' : 'Duración pendiente · Ver plan →'}"></span></div>
-                    </a>
-                </div>
-                <p th:if="${totalHoy > 3}" class="small mt-2 mb-0"><a href="/agenda" th:text="|Ver las ${totalHoy} citas de hoy|"></a></p>
-            </section>
+
         </div>
 
-        <aside th:if="${portada}" class="col-12 col-lg-4 d-grid gap-4">
-            <section class="hero-card" th:with="proxima=${#lists.isEmpty(citasHoy) ? null : citasHoy[0]}">
+        <aside th:if="${portada}" class="portada-lateral">
+            <section class="hero-card" th:with="proxima=${proximaCita}">
                 <div class="d-flex justify-content-between align-items-center gap-2">
                     <b class="sm">Mi próximo desplazamiento</b>
                     <span class="chip-estado chip-bajo" th:if="${proxima != null}">✓ Programado</span>
@@ -121,20 +105,7 @@
                 </th:block>
             </section>
 
-            <section class="panel d-grid gap-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <h2 class="m-0">Datos de transporte</h2>
-                    <a class="sm fw-semibold text-decoration-none" th:href="@{/transporte}">Estado →</a>
-                </div>
-                <div class="d-grid gap-2">
-                    <span class="chip-estado chip-bajo w-auto" style="width:max-content">◉ Cercanías · En directo</span>
-                    <p class="mute sm mb-0">Las incidencias y retrasos de Cercanías Renfe se aplican automáticamente en el buscador.</p>
-                </div>
-                <div class="d-grid gap-2">
-                    <span class="chip-estado chip-horario w-auto" style="width:max-content">⏱ Metro y autobuses · Horario publicado</span>
-                    <p class="mute sm mb-0">Los tiempos de Metro, Metro Ligero y autobuses se calculan con los ficheros GTFS oficiales.</p>
-                </div>
-            </section>
+
         </aside>
     </div>
     <section th:if="${ruta}" id="resultado-ruta" class="ruta-resultados" aria-labelledby="titulo-ruta"
@@ -156,9 +127,9 @@
                     <span class="small text-secondary d-block" th:text="|${ruta.opciones.size()} alternativas encontradas|"></span>
                 </div>
                 <div class="ruta-filtro-botones" role="group" aria-label="Ordenar rutas">
-                    <button type="button" class="active" data-ordenar="rapida" aria-pressed="true">⚡ Más rápida</button>
-                    <button type="button" data-ordenar="transbordos" aria-pressed="false">⇄ Menos transbordos</button>
-                    <button type="button" data-ordenar="caminar" aria-pressed="false">⌖ Menos caminata</button>
+                    <button type="button" class="active" data-ordenar="rapida" aria-pressed="true"><span class="material-symbols-outlined" aria-hidden="true">bolt</span> Más rápida</button>
+                    <button type="button" data-ordenar="transbordos" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span> Menos transbordos</button>
+                    <button type="button" data-ordenar="caminar" aria-pressed="false"><span class="material-symbols-outlined" aria-hidden="true">directions_walk</span> Menos caminata</button>
                 </div>
             </div>
 
@@ -198,7 +169,7 @@
                                     <span th:if="${opcion.riesgo.probabilidadLluvia != null}"
                                           th:text="|Lluvia: ${opcion.riesgo.probabilidadLluvia}%|">Lluvia: 0%</span>
                                     <span th:if="${opcion.riesgo.duracionCocheMinutos != null}"
-                                          th:text="|🚗 ${opcion.riesgo.duracionCocheMinutos} min|">🚗 30 min</span>
+                                          th:text="|${opcion.riesgo.duracionCocheMinutos} min en coche|">30 min en coche</span>
                                     <span class="ruta-riesgo-toggle">Ver detalles ▾</span>
                                 </summary>
                                 <ul>
@@ -222,7 +193,7 @@
                             <input type="hidden" name="llegadaObjetivo" th:value="${#temporals.format(busqueda.llegada != null ? busqueda.llegada : opcion.llegada,'yyyy-MM-dd''T''HH:mm')}">
                             <input type="hidden" name="salirAhora" th:value="${busqueda.salirAhora}">
                             <input type="hidden" name="transbordos" th:value="${opcion.transbordos}">
-                            <button class="btn btn-sm btn-outline-secondary">📅 Añadir a Google Calendar</button>
+                            <button class="btn btn-sm btn-outline-secondary"><span class="material-symbols-outlined" aria-hidden="true">event</span> Añadir a Google Calendar</button>
                             <span class="small mute">Aviso 10 min antes</span>
                         </form>
                         <div th:if="${!googleConectado}" class="ruta-recordatorio">
@@ -240,13 +211,13 @@
                                         <time th:text="${#temporals.format(etapa.desde,'HH:mm')}"></time>
                                         <span class="ruta-paso-min" data-duracion-etapa></span>
                                     </div>
-                                    <span class="ruta-paso-icono" th:text="${etapa.fuente == null ? (etapa.accion.startsWith('Transborda') ? '⇄' : (stEtapa.last ? 'B' : '🚶')) : (etapa.fuente == 'Coche' ? '🚗' : '↗')}"></span>
+                                    <span class="ruta-paso-icono material-symbols-outlined" aria-hidden="true" th:text="${etapa.fuente == null ? (etapa.accion.startsWith('Transborda') ? 'swap_horiz' : (stEtapa.last ? 'flag' : 'directions_walk')) : (etapa.fuente == 'Coche' ? 'directions_car' : 'directions_transit')}"></span>
                                     <div class="ruta-paso-contenido">
                                         <div class="d-flex justify-content-between align-items-start gap-2">
                                             <strong th:text="${etapa.accion}"></strong>
                                             <a th:if="${etapa.enlace != null}" th:href="${etapa.enlace}" target="_blank" rel="noopener noreferrer"
                                                class="ruta-paso-fuente"
-                                               th:text="${etapa.actualizado ? 'Renfe ↗' : 'Fuente ↗'}"></a>
+                                               th:text="${etapa.actualizado ? 'Renfe' : 'Fuente'}"></a>
                                         </div>
                                         <p th:text="${etapa.detalle}"></p>
                                         <span class="ruta-paso-espera" th:if="${etapa.fuente == null && etapa.accion.startsWith('Transborda')}" data-espera-etapa></span>
@@ -285,7 +256,7 @@
             <p class="ruta-riesgo-nota">Estimación orientativa, no es una probabilidad calibrada de llegar tarde. La lluvia usa el pronóstico de Open-Meteo; el tráfico de TomTom es una referencia por carretera y puede no representar el retraso del transporte público. Los avisos en tiempo real disponibles aquí cubren Cercanías Renfe; Metro y autobuses no tienen incidencias en directo integradas.</p>
         </th:block>
         <div th:if="${ruta.llegada == null}" class="ruta-sin-opciones">
-            <span class="ruta-sin-opciones-icono">⌕</span>
+            <span class="ruta-sin-opciones-icono material-symbols-outlined" aria-hidden="true">search_off</span>
             <div><h3>No encontramos una combinación</h3><p>Prueba otra hora o ajusta los puntos en el mapa para acercarlos a una parada.</p></div>
         </div>
         <p th:unless="${ruta.redesSinHorarios.isEmpty()}" class="small text-secondary mt-3 mb-0"
@@ -297,5 +268,6 @@
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script defer th:src="@{/js/rutas-combinadas.js}"></script>
 <script defer src="/js/buscador-compacto.js"></script>
+<script defer src="/js/hoy-portada.js"></script>
 </body>
 </html>

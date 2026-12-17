@@ -97,8 +97,7 @@
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/historial(id=${trayecto.id})}">Historial</a>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/editar/{id}(id=${trayecto.id})}">Editar</a>
                     <form th:action="@{/trayectos/{id}/favorito(id=${trayecto.id})}" method="post">
-                        <button class="btn btn-outline-secondary" type="submit"
-                                th:text="${trayecto.favorito ? '★ Favorito' : '☆ Favorito'}"></button>
+                        <button class="btn btn-outline-secondary" type="submit"><span class="material-symbols-outlined" aria-hidden="true" th:text="${trayecto.favorito ? 'star' : 'star_border'}">star</span> Favorito</button>
                     </form>
                 </div>
             </article>
