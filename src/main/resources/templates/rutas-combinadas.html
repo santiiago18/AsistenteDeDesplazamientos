@@ -39,6 +39,12 @@
                 <div class="buscador-acciones">
                     <div class="buscador-cuando"><label for="modo-salida" class="visually-hidden">Cuándo viajar</label><select name="salirAhora" id="modo-salida" class="form-select"><option value="true" th:selected="${busqueda.salirAhora}">Salir ahora</option><option value="false" th:selected="${!busqueda.salirAhora and (param.calcular != null or param.trayecto != null)}">Llegar a una hora</option></select></div>
                     <div id="hora-programada"><label for="llegada" class="visually-hidden">Fecha y hora de llegada</label><input class="form-control" type="datetime-local" th:field="*{llegada}" required><div class="text-danger small" th:errors="*{llegada}"></div></div>
+                    <input type="hidden" th:field="*{modo}" id="campo-modo">
+                    <div class="seg" role="group" aria-label="Modo de viaje" id="selector-modo">
+                        <button type="button" data-modo="TRANSPORTE" th:classappend="${busqueda.modo == null || busqueda.modo == 'TRANSPORTE'} ? 'on' : ''">Transporte</button>
+                        <button type="button" data-modo="BUS" th:classappend="${busqueda.modo == 'BUS'} ? 'on' : ''">Solo bus</button>
+                        <button type="button" data-modo="COCHE" th:classappend="${busqueda.modo == 'COCHE'} ? 'on' : ''">En coche</button>
+                    </div>
                     <button type="submit" class="btn btn-primary buscador-boton">Buscar rutas <span aria-hidden="true">→</span></button>
                 </div>
                 <details id="selector-ubicacion" class="ruta-mapa-selector mt-3" hidden>
@@ -173,30 +179,37 @@
                                     </span>
                                 </span>
                             </span>
-                            <span class="ruta-opcion-duracion" th:text="|${opcion.duracionMinutos} min|">40 min</span>
+                            <span class="ruta-opcion-derecha">
+                                <span class="ruta-opcion-duracion" th:text="|${opcion.duracionMinutos} min|">40 min</span>
+                                <span class="ruta-opcion-submeta">
+                                    <span th:if="${opcion.transbordos > 0 || opcion.caminataMetros > 0}"
+                                          th:text="|${opcion.transbordos} ${opcion.transbordos == 1 ? 'transbordo' : 'transbordos'} · ${opcion.caminataMetros} m a pie|">0 transbordos · 350 m a pie</span>
+                                    <span th:if="${opcion.transbordos == 0 && opcion.caminataMetros == 0}">Trayecto directo en coche</span>
+                                </span>
+                            </span>
                         </button>
-                        <div class="ruta-opcion-metricas">
-                            <span th:text="|${opcion.transbordos} transbordos|">0 transbordos</span>
-                            <span th:text="|${opcion.caminataMetros} m a pie|">350 m a pie</span>
-                            <span th:if="${!opcion.aTiempo}" class="text-warning-emphasis">Llega después de la hora</span>
-                        </div>
+
+                        <div class="ruta-resumen-chips" data-resumen-etapas></div>
+
                         <div class="ruta-riesgo" th:classappend="${opcion.riesgo.nivel == 'ALTO' ? ' riesgo-alto' : (opcion.riesgo.nivel == 'MODERADO' ? ' riesgo-moderado' : (opcion.riesgo.nivel == 'BAJO' ? ' riesgo-bajo' : ' riesgo-parcial'))}">
-                            <div class="ruta-riesgo-cabecera">
-                                <strong>Riesgo orientativo: <span th:text="${opcion.riesgo.nivel}">BAJO</span></strong>
-                                <span th:if="${opcion.riesgo.probabilidadLluvia != null}"
-                                      th:text="|Lluvia: ${opcion.riesgo.probabilidadLluvia}%|">Lluvia: 20%</span>
-                                <span th:if="${opcion.riesgo.duracionCocheMinutos != null}"
-                                      th:text="|TomTom · coche a la salida: ${opcion.riesgo.duracionCocheMinutos} min; +${opcion.riesgo.retrasoTraficoMinutos == null ? 0 : opcion.riesgo.retrasoTraficoMinutos} min por tráfico|">TomTom · coche a la salida: 30 min; +0 min por tráfico</span>
-                                <span th:if="${opcion.riesgo.duracionCocheMinutos == null && !opcion.riesgo.traficoConfigurado}">Tráfico TomTom sin configurar</span>
-                                <span th:if="${opcion.riesgo.duracionCocheMinutos == null && opcion.riesgo.traficoConfigurado}">Tráfico sin datos</span>
-                                <span th:if="${opcion.riesgo.probabilidadLluvia == null}">Pronóstico de lluvia no disponible</span>
-                            </div>
-                            <ul>
-                                <li th:each="factor : ${opcion.riesgo.factores}" th:text="${factor}">Factor de riesgo</li>
-                            </ul>
+                            <details class="ruta-riesgo-details">
+                                <summary class="ruta-riesgo-cabecera">
+                                    <strong th:text="|▲ Riesgo ${opcion.riesgo.nivel}|">▲ Riesgo BAJO</strong>
+                                    <span th:if="${opcion.riesgo.probabilidadLluvia != null}"
+                                          th:text="|Lluvia: ${opcion.riesgo.probabilidadLluvia}%|">Lluvia: 0%</span>
+                                    <span th:if="${opcion.riesgo.duracionCocheMinutos != null}"
+                                          th:text="|🚗 ${opcion.riesgo.duracionCocheMinutos} min|">🚗 30 min</span>
+                                    <span class="ruta-riesgo-toggle">Ver detalles ▾</span>
+                                </summary>
+                                <ul>
+                                    <li th:if="${!opcion.aTiempo}" class="fw-semibold">Llega después de la hora objetivo</li>
+                                    <li th:each="factor : ${opcion.riesgo.factores}" th:text="${factor}">Factor de riesgo</li>
+                                </ul>
+                            </details>
                         </div>
+
                         <form th:if="${googleConectado}" method="post" th:action="@{/agenda/google/recordatorio}"
-                              class="ruta-recordatorio">
+                              class="ruta-recordatorio justify-content-between">
                             <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
                             <input type="hidden" name="origen" th:value="${busqueda.origen}">
                             <input type="hidden" name="origenLat" th:value="${busqueda.origenLat}">
@@ -209,8 +222,8 @@
                             <input type="hidden" name="llegadaObjetivo" th:value="${#temporals.format(busqueda.llegada != null ? busqueda.llegada : opcion.llegada,'yyyy-MM-dd''T''HH:mm')}">
                             <input type="hidden" name="salirAhora" th:value="${busqueda.salirAhora}">
                             <input type="hidden" name="transbordos" th:value="${opcion.transbordos}">
-                            <button class="btn btn-sm btn-outline-primary">Añadir recordatorio a Google Calendar</button>
-                            <span class="small text-secondary">Aviso emergente 10 minutos antes</span>
+                            <button class="btn btn-sm btn-outline-secondary">📅 Añadir a Google Calendar</button>
+                            <span class="small mute">Aviso 10 min antes</span>
                         </form>
                         <div th:if="${!googleConectado}" class="ruta-recordatorio">
                             <p class="small text-secondary mb-2" th:text="${googleNecesitaReautorizar ? 'Google necesita que vuelvas a autorizar el permiso para crear recordatorios.' : 'Conecta Google Calendar para guardar este viaje y recibir un recordatorio.'}"></p>
@@ -218,22 +231,27 @@
                                th:text="${googleNecesitaReautorizar ? 'Autorizar Google Calendar' : 'Conectar Google Calendar'}"></a>
                         </div>
                         <details class="ruta-opcion-detalle" th:open="${indice.index == 0}">
-                            <summary>Ver pasos del itinerario</summary>
+                            <summary>Pasos del itinerario</summary>
                             <ol class="ruta-pasos">
-                                <li th:each="etapa : ${opcion.etapas}" th:classappend="${etapa.fuente == null ? 'paso-caminar' : 'paso-transporte'}"
-                                    th:attr="data-linea=${etapa.accion},data-red=${etapa.fuente}">
-                                    <span class="ruta-paso-icono" th:text="${etapa.fuente == null ? '⌖' : '↗'}"></span>
+                                <li th:each="etapa, stEtapa : ${opcion.etapas}"
+                                    th:classappend="${etapa.fuente == null ? (etapa.accion.startsWith('Transborda') ? 'paso-caminar paso-transbordo' : (stEtapa.last ? 'paso-caminar paso-destino' : 'paso-caminar')) : 'paso-transporte'}"
+                                    th:attr="data-linea=${etapa.accion},data-red=${etapa.fuente},data-opcion-idx=${indice.index},data-etapa-idx=${stEtapa.index},data-desde=${#temporals.format(etapa.desde,'HH:mm')},data-hasta=${#temporals.format(etapa.hasta,'HH:mm')}">
+                                    <div class="ruta-paso-tiempo">
+                                        <time th:text="${#temporals.format(etapa.desde,'HH:mm')}"></time>
+                                        <span class="ruta-paso-min" data-duracion-etapa></span>
+                                    </div>
+                                    <span class="ruta-paso-icono" th:text="${etapa.fuente == null ? (etapa.accion.startsWith('Transborda') ? '⇄' : (stEtapa.last ? 'B' : '🚶')) : (etapa.fuente == 'Coche' ? '🚗' : '↗')}"></span>
                                     <div class="ruta-paso-contenido">
-                                        <div class="ruta-paso-hora">
-                                            <time th:text="${#temporals.format(etapa.desde,'HH:mm')}"></time>
-                                            <span th:if="${!etapa.desde.equals(etapa.hasta)}" th:text="| – ${#temporals.format(etapa.hasta,'HH:mm')}|"></span>
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <strong th:text="${etapa.accion}"></strong>
+                                            <a th:if="${etapa.enlace != null}" th:href="${etapa.enlace}" target="_blank" rel="noopener noreferrer"
+                                               class="ruta-paso-fuente"
+                                               th:text="${etapa.actualizado ? 'Renfe ↗' : 'Fuente ↗'}"></a>
                                         </div>
-                                        <strong th:text="${etapa.accion}"></strong>
                                         <p th:text="${etapa.detalle}"></p>
-                                        <a th:if="${etapa.enlace != null}" th:href="${etapa.enlace}" target="_blank" rel="noopener noreferrer"
-                                           th:text="${etapa.actualizado ? 'Ver actualización de Renfe' : 'Consultar fuente oficial'}"></a>
+                                        <span class="ruta-paso-espera" th:if="${etapa.fuente == null && etapa.accion.startsWith('Transborda')}" data-espera-etapa></span>
                                         <a th:if="${etapa.viaje != null}"
-                                           th:href="@{/rutas(calcular=true,origen=${busqueda.origen},origenLat=${busqueda.origenLat},origenLon=${busqueda.origenLon},destino=${busqueda.destino},destinoLat=${busqueda.destinoLat},destinoLon=${busqueda.destinoLon},llegada=${#temporals.format(busqueda.llegada,'yyyy-MM-dd''T''HH:mm')},salirAhora=${busqueda.salirAhora},enViaje=${etapa.viaje},bajar=${etapa.bajar})}"
+                                           th:href="@{/rutas(calcular=true,origen=${busqueda.origen},origenLat=${busqueda.origenLat},origenLon=${busqueda.origenLon},destino=${busqueda.destino},destinoLat=${busqueda.destinoLat},destinoLon=${busqueda.destinoLon},llegada=${#temporals.format(busqueda.llegada,'yyyy-MM-dd''T''HH:mm')},salirAhora=${busqueda.salirAhora},modo=${busqueda.modo},enViaje=${etapa.viaje},bajar=${etapa.bajar})}"
                                            class="btn btn-sm btn-outline-primary mt-2">Ya estoy en este vehículo</a>
                                     </div>
                                 </li>

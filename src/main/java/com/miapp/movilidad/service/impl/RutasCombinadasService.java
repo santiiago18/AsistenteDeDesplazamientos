@@ -64,8 +64,13 @@ public class RutasCombinadasService {
         List<BuscadorConexiones.Solucion> soluciones;
         BuscadorConexiones.Solucion publicado;
         String aviso;
+        String modo;
 
-        contexto = crearContexto(formulario);
+        modo = normalizarModo(formulario.getModo());
+        if ("COCHE".equals(modo)) {
+            return buscarEnCoche(formulario);
+        }
+        contexto = crearContexto(formulario, modo);
         if (formulario.getEnViaje() != null && !formulario.getEnViaje().isBlank()) {
             return seguir(formulario.getEnViaje(), formulario.getBajar(), contexto);
         }
@@ -79,7 +84,99 @@ public class RutasCombinadasService {
         return presentar(contexto, soluciones, null, aviso);
     }
 
-    private Contexto crearContexto(BusquedaRutaFormulario formulario) {
+    private String normalizarModo(String modo) {
+        if (modo == null) {
+            return "TRANSPORTE";
+        }
+        String limpio = modo.trim().toUpperCase();
+        if ("BUS".equals(limpio) || "COCHE".equals(limpio)) {
+            return limpio;
+        }
+        return "TRANSPORTE";
+    }
+
+    private RutaCombinada buscarEnCoche(BusquedaRutaFormulario formulario) {
+        LocalDateTime ahora = LocalDateTime.now(reloj);
+        boolean salidaInmediata = formulario.isSalirAhora();
+        LocalDateTime objetivo = salidaInmediata ? ahora : formulario.getLlegada();
+        if (objetivo == null || objetivo.isBefore(ahora.toLocalDate().atStartOfDay())
+                || objetivo.isAfter(ahora.plusDays(14))) {
+            throw new DatoIncorrectoException("llegada", "Elige una fecha entre hoy y los próximos 14 días.");
+        }
+        UbicacionTransporte origen = validarPunto("origen", formulario.getOrigen(), formulario.getOrigenLat(), formulario.getOrigenLon());
+        UbicacionTransporte destino = validarPunto("destino", formulario.getDestino(), formulario.getDestinoLat(), formulario.getDestinoLon());
+
+        TraficoDTO.Resumen resumen = trafico.consultar(origen.latitud(), origen.longitud(),
+                destino.latitud(), destino.longitud(), salidaInmediata ? ahora : objetivo.minusMinutes(30));
+        Integer duracionCoche = null;
+        Integer demora = null;
+        boolean estimado = false;
+        if (resumen != null) {
+            if (resumen.getTravelTimeInSeconds() != null) {
+                duracionCoche = Math.max(1, (int) Math.ceil(resumen.getTravelTimeInSeconds() / 60.0));
+            }
+            if (resumen.getTrafficDelayInSeconds() != null) {
+                demora = (int) Math.ceil(Math.max(0, resumen.getTrafficDelayInSeconds()) / 60.0);
+            }
+        }
+        if (duracionCoche == null) {
+            double metros = ParadasCercanas.distancia(origen.latitud(), origen.longitud(), destino.latitud(), destino.longitud());
+            duracionCoche = Math.max(5, (int) Math.ceil((metros / 1000.0) / 35.0 * 60.0));
+            estimado = true;
+        }
+
+        LocalDateTime salida = salidaInmediata ? ahora : objetivo.minusMinutes(duracionCoche);
+        if (salida.isBefore(ahora) && !salidaInmediata) {
+            salida = ahora;
+        }
+        LocalDateTime llegada = salida.plusMinutes(duracionCoche);
+        boolean aTiempo = salidaInmediata || !llegada.isAfter(objetivo);
+
+        ClimaApiRepository.Pronostico pronostico = clima.consultarPronostico(origen.latitud(), origen.longitud(), salida, llegada);
+        Integer probabilidad = pronostico != null ? pronostico.probabilidadLluvia() : null;
+
+        List<String> factores = new ArrayList<>();
+        int puntos = 0;
+        if (estimado) {
+            factores.add("Tiempo en coche estimado por distancia (TomTom sin configurar o sin respuesta)");
+        } else {
+            factores.add("Duración calculada con tráfico de TomTom");
+        }
+        if (demora != null && demora >= 15) {
+            puntos += 2;
+            factores.add("Retraso importante por tráfico: +" + demora + " min");
+        } else if (demora != null && demora >= 5) {
+            puntos++;
+            factores.add("Tráfico moderado: +" + demora + " min");
+        }
+        if (probabilidad != null && probabilidad >= 60) {
+            puntos += 2;
+            factores.add("Probabilidad de lluvia " + probabilidad + "%");
+        }
+        String nivel = estimado && probabilidad == null ? "DATOS PARCIALES"
+                : puntos >= 4 ? "ALTO" : puntos >= 2 ? "MODERADO" : "BAJO";
+        IndicadorRiesgo riesgo = new IndicadorRiesgo(nivel, probabilidad, demora, duracionCoche, trafico.configurado(), List.copyOf(factores));
+
+        String detalle = estimado
+                ? String.format("Ruta estimada en coche (%s → %s)", origen.nombre(), destino.nombre())
+                : String.format("Ruta por carretera según TomTom%s", demora != null && demora > 0 ? " (+" + demora + " min por tráfico)" : "");
+        List<Etapa> etapas = List.of(new Etapa(
+                "Conduce hasta " + destino.nombre(),
+                detalle,
+                salida,
+                llegada,
+                "Coche",
+                null,
+                null,
+                null,
+                !estimado,
+                List.of(coordenada(origen), coordenada(destino))));
+        Opcion opcion = new Opcion(salida, llegada, etapas, duracionCoche, 0, 0, aTiempo, riesgo);
+        String aviso = estimado ? "Estimación en coche por distancia; configura TOMTOM_API_KEY para tráfico real." : "";
+        return new RutaCombinada(salida, llegada, etapas, aviso, false, false, aTiempo, List.of(), List.of(opcion));
+    }
+
+    private Contexto crearContexto(BusquedaRutaFormulario formulario, String modo) {
         LocalDateTime objetivo;
         LocalDateTime ahora;
         LocalDate fecha;
@@ -109,7 +206,7 @@ public class RutasCombinadasService {
         if (fecha.equals(ahora.toLocalDate())) {
             desde = Math.max(desde, ahora.toLocalTime().toSecondOfDay());
         }
-        return cargarRed(fecha, desde, limite, directo, salidaInmediata, origen, destino);
+        return cargarRed(fecha, desde, limite, directo, salidaInmediata, origen, destino, modo);
     }
 
     private UbicacionTransporte validarPunto(String campo, String nombre, Double latitud, Double longitud) {
@@ -121,7 +218,7 @@ public class RutasCombinadasService {
     }
 
     private Contexto cargarRed(LocalDate fecha, int desde, int limite, boolean directo, boolean salidaInmediata,
-                                UbicacionTransporte origen, UbicacionTransporte destino) {
+                                UbicacionTransporte origen, UbicacionTransporte destino, String modo) {
         List<ViajeRuta> publicados;
         List<ViajeRuta> actualizados;
         List<ParadaRuta> paradas;
@@ -153,6 +250,9 @@ public class RutasCombinadasService {
         }
         novedades = directo && horarios.containsKey(RedGtfs.CERCANIAS) ? actualizaciones.consultar() : Map.of();
         for (RedGtfs redGtfs : RedGtfs.values()) {
+            if ("BUS".equals(modo) && redGtfs != RedGtfs.EMT && redGtfs != RedGtfs.INTERURBANO && redGtfs != RedGtfs.URBANO) {
+                continue;
+            }
             datos = horarios.get(redGtfs);
             if (datos == null || datos.viajes().isEmpty()) {
                 redesSinHorarios.add(redGtfs.getEtiqueta());

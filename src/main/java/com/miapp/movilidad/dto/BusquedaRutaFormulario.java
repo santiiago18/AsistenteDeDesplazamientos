@@ -15,6 +15,7 @@ public class BusquedaRutaFormulario {
     private String enViaje;
     private Integer bajar;
     private boolean salirAhora;
+    private String modo = "TRANSPORTE";
 
     public String getOrigen() { return origen; }
     public void setOrigen(String origen) { this.origen = origen; }
@@ -36,4 +37,6 @@ public class BusquedaRutaFormulario {
     public void setBajar(Integer bajar) { this.bajar = bajar; }
     public boolean isSalirAhora() { return salirAhora; }
     public void setSalirAhora(boolean salirAhora) { this.salirAhora = salirAhora; }
+    public String getModo() { return modo; }
+    public void setModo(String modo) { this.modo = modo; }
 }

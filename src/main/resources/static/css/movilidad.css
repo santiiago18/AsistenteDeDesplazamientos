@@ -661,21 +661,70 @@ a:hover { color: var(--red-hover); }
     font-weight: 800;
     font-variant-numeric: tabular-nums;
 }
+.ruta-opcion-derecha {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
+}
 .ruta-opcion-duracion {
     font-family: 'Bricolage Grotesque', sans-serif;
     color: var(--ink);
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 800;
+    line-height: 1.1;
     white-space: nowrap;
 }
-.ruta-opcion-metricas { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 1.25rem .85rem; }
-.ruta-opcion-metricas span { padding: 4px 10px; border-radius: 999px; background: var(--bg); color: var(--mute); font-size: 13px; font-weight: 600; }
+.ruta-opcion-submeta {
+    font-size: 12px;
+    color: var(--mute);
+    font-weight: 600;
+    margin-top: 2px;
+}
 
-.ruta-riesgo { margin: 0 1.25rem .85rem; padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-.ruta-riesgo-cabecera { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.ruta-resumen-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 1.25rem .85rem;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--bg);
+}
+.etapa-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    background: var(--ink);
+    line-height: 1.2;
+}
+.etapa-pill.etapa-pie {
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    font-weight: 700;
+}
+.etapa-sep {
+    color: var(--mute);
+    font-weight: 700;
+    font-size: 13px;
+}
+
+.ruta-riesgo { margin: 0 1.25rem .85rem; padding: .65rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.ruta-riesgo-details summary { list-style: none; cursor: pointer; }
+.ruta-riesgo-details summary::-webkit-details-marker { display: none; }
+.ruta-riesgo-cabecera { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; }
 .ruta-riesgo-cabecera strong { font-size: 13px; }
-.ruta-riesgo-cabecera > span { padding: 3px 8px; border-radius: 999px; background: #fff; color: var(--mute); font-size: 12px; font-weight: 600; }
-.ruta-riesgo ul { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: .45rem 0 0; padding-left: 1rem; color: var(--mute); font-size: 12px; }
+.ruta-riesgo-cabecera > span { padding: 3px 9px; border-radius: 999px; background: #fff; color: var(--ink); font-size: 12px; font-weight: 600; border: 1px solid rgba(23,33,58,.08); }
+.ruta-riesgo-toggle { margin-left: auto; background: transparent !important; border: 0 !important; color: var(--red) !important; font-weight: 700 !important; }
+.ruta-riesgo ul { display: grid; gap: 4px; margin: .6rem 0 0; padding-left: 1.1rem; color: var(--mute); font-size: 12.5px; }
 .ruta-riesgo.riesgo-bajo { border-color: #B9DFCD; background: #F0FAF4; }
 .ruta-riesgo.riesgo-moderado { border-color: #F1D899; background: #FFF9E9; }
 .ruta-riesgo.riesgo-alto { border-color: #EFC1BD; background: #FFF3F1; }
@@ -684,49 +733,88 @@ a:hover { color: var(--red-hover); }
 
 .ruta-recordatorio { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 0 1.25rem .9rem; }
 .ruta-opcion-detalle { padding: .85rem 1.25rem 1.15rem; border-top: 1px solid var(--line); }
-.ruta-opcion-detalle summary { cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 700; }
+.ruta-opcion-detalle summary { cursor: pointer; color: var(--ink); font-size: 14px; font-weight: 800; }
 
 .ruta-pasos { list-style: none; margin: 1rem 0 0; padding: 0; }
-.ruta-pasos li { position: relative; display: flex; gap: 12px; padding: 0 0 1.15rem; }
+.ruta-pasos li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 52px 30px 1fr;
+    gap: 12px;
+    padding: 4px 6px 1.1rem;
+    border-radius: 12px;
+    transition: background-color .15s;
+}
+.ruta-pasos li[data-etapa-idx]:hover {
+    background: var(--bg);
+    cursor: pointer;
+}
 .ruta-pasos li:not(:last-child)::after {
     content: "";
     position: absolute;
-    top: 1.7rem;
-    bottom: -.1rem;
-    left: 11px;
-    width: 4px;
-    background: var(--line);
+    top: 34px;
+    bottom: -4px;
+    left: 83px;
+    width: 3px;
+    background: var(--color-etapa, var(--line));
+    opacity: .7;
+}
+.ruta-paso-tiempo {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    padding-top: 2px;
+}
+.ruta-paso-tiempo time {
+    font-family: 'Bricolage Grotesque', sans-serif;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+.ruta-paso-min {
+    font-size: 12px;
+    color: var(--mute);
+    font-weight: 600;
 }
 .ruta-paso-icono {
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 26px;
-    height: 26px;
-    flex: 0 0 26px;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     color: #fff;
     background: var(--ink);
-    font-size: 13px;
-}
-.paso-caminar .ruta-paso-icono { color: var(--ink); background: #fff; border: 3px solid var(--ink); }
-.ruta-paso-contenido { min-width: 0; }
-.ruta-paso-hora {
     font-family: 'Bricolage Grotesque', sans-serif;
-    color: var(--ink);
-    font-size: 15px;
     font-weight: 800;
-    font-variant-numeric: tabular-nums;
+    font-size: 12px;
 }
-.ruta-paso-contenido strong { display: block; margin-top: 2px; }
+.paso-caminar .ruta-paso-icono { color: var(--ink); background: var(--soft); border: 1.5px solid var(--line); }
+.paso-destino .ruta-paso-icono { color: #fff; background: var(--ink); border: 0; }
+.ruta-paso-contenido { min-width: 0; }
+.ruta-paso-contenido strong { display: block; font-size: 14.5px; color: var(--ink); }
 .ruta-paso-contenido p { margin: 2px 0 0; color: var(--mute); font-size: 13px; }
-.ruta-paso-contenido a { display: inline-block; font-size: 13px; }
+.ruta-paso-fuente { font-size: 12px; font-weight: 600; color: var(--mute); text-decoration: none; white-space: nowrap; }
+.ruta-paso-fuente:hover { color: var(--red); text-decoration: underline; }
+.ruta-paso-espera {
+    display: inline-block;
+    margin-top: 6px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: #FEF3C7;
+    color: #92400E;
+    font-size: 12px;
+    font-weight: 700;
+}
 
 .ruta-mapa-panel { position: sticky; top: 84px; border-radius: 24px; }
 .ruta-mapa-cabecera { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
 .ruta-mapa-cabecera h3 { margin: 0; font-size: 18px; font-weight: 800; }
 .ruta-mapa-compass { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 50%; color: var(--ink); font-size: 12px; font-weight: 800; }
-.mapa-itinerario { height: min(600px, 68vh); min-height: 360px; border-radius: 16px; }
+.mapa-itinerario { height: min(680px, 74vh); min-height: 400px; border-radius: 16px; }
 .ruta-leyenda { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .85rem; color: var(--mute); font-size: 13px; }
 .ruta-leyenda span { display: inline-flex; align-items: center; gap: .42rem; }
 .ruta-leyenda i { display: inline-block; width: 1.2rem; border-top: 4px solid #0B6E4F; border-radius: 1rem; }

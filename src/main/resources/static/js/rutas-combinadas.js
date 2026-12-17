@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (formulario.id === "busqueda-ruta") {
             prepararOrigenActual(formulario, campos.get("origen"));
             prepararMapaBusqueda(formulario, campos);
+            prepararSelectorModo(formulario, campos);
         }
     }
     prepararResultado(document.querySelector("#resultado-ruta"));
@@ -171,12 +172,15 @@ function prepararResultado(resultado) {
     const botonesOrden = resultado.querySelectorAll("[data-ordenar]");
     let mapa;
     let capa;
+    let limitesActuales;
+    let capasEtapas = [];
 
     function dibujarMapa(indice) {
         const datos = resultado.querySelector(`[data-mapa-opcion][data-opcion="${indice}"]`);
         if (!datos || typeof L === "undefined") return;
         const segmentos = [...datos.querySelectorAll("[data-segmento-mapa]")];
         const puntosTodos = [];
+        capasEtapas = [];
         capa.clearLayers();
         segmentos.forEach((segmento, indiceSegmento) => {
             const puntos = [...segmento.querySelectorAll("[data-punto-mapa]")].map(punto => ({
@@ -184,16 +188,23 @@ function prepararResultado(resultado) {
                 lat: Number(punto.dataset.lat),
                 lon: Number(punto.dataset.lon)
             })).filter(punto => Number.isFinite(punto.lat) && Number.isFinite(punto.lon));
-            if (!puntos.length) return;
+            if (!puntos.length) {
+                capasEtapas.push([]);
+                return;
+            }
             puntosTodos.push(...puntos);
+            capasEtapas.push(puntos.map(p => [p.lat, p.lon]));
             const coordenadas = puntos.map(punto => [punto.lat, punto.lon]);
             const esPie = segmento.dataset.tipo === "pie";
             const color = esPie ? "#ee9a2c" : colorTransporte(segmento.dataset.linea, segmento.dataset.red);
             if (coordenadas.length > 1) {
-                if (!esPie) L.polyline(coordenadas, {color: "#fff", weight: 10, opacity: .95,
+                if (!esPie) L.polyline(coordenadas, {color: "#fff", weight: 11, opacity: .95,
                     lineCap: "round", lineJoin: "round"}).addTo(capa);
-                L.polyline(coordenadas, {color, weight: esPie ? 5 : 6, opacity: .9,
+                const poly = L.polyline(coordenadas, {color, weight: esPie ? 5 : 6, opacity: .92,
                     dashArray: esPie ? "7 9" : null, lineCap: "round", lineJoin: "round"}).addTo(capa);
+                if (segmento.dataset.linea) {
+                    poly.bindTooltip(escaparHtml(segmento.dataset.linea), {sticky: true});
+                }
             }
             puntos.forEach((punto, indicePunto) => {
                 const inicio = indiceSegmento === 0 && indicePunto === 0;
@@ -202,14 +213,15 @@ function prepararResultado(resultado) {
                     L.marker([punto.lat, punto.lon], {icon: iconoMarcador(inicio ? "A" : "B", inicio ? "origen" : "destino")})
                         .bindPopup(`<strong>${inicio ? "Salida" : "Llegada"}</strong><br>${escaparHtml(punto.nombre)}`).addTo(capa);
                 } else if (indicePunto === 0 || indicePunto === puntos.length - 1) {
-                    L.circleMarker([punto.lat, punto.lon], {radius: 5, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1})
+                    L.circleMarker([punto.lat, punto.lon], {radius: 6, color: "#fff", weight: 2.5, fillColor: color, fillOpacity: 1})
+                        .bindPopup(`<strong>${escaparHtml(punto.nombre)}</strong><br><span style="color:#5B6475">${escaparHtml(segmento.dataset.linea || "")}</span>`)
                         .bindTooltip(escaparHtml(punto.nombre), {direction: "top"}).addTo(capa);
                 }
             });
         });
         if (puntosTodos.length) {
-            const limites = L.latLngBounds(puntosTodos.map(punto => [punto.lat, punto.lon]));
-            mapa.fitBounds(limites.pad(.2), {maxZoom: 14, animate: true});
+            limitesActuales = L.latLngBounds(puntosTodos.map(punto => [punto.lat, punto.lon]));
+            mapa.fitBounds(limitesActuales.pad(.18), {maxZoom: 15, animate: true});
         }
     }
 
@@ -255,14 +267,47 @@ function prepararResultado(resultado) {
         ?.addEventListener("click", () => seleccionar(tarjeta)));
 
     colorearEtapas(resultado);
+    rellenarResumenTarjetas(resultado);
     if (tarjetas.length && typeof L !== "undefined") {
         mapa = L.map("mapa-itinerario", {scrollWheelZoom: false, zoomControl: true}).setView([40.4168, -3.7038], 12);
         agregarCapaBase(mapa);
         mapa.addControl(L.control.scale({imperial: false, position: "bottomleft"}));
+        const btnCentrar = L.control({position: "topleft"});
+        btnCentrar.onAdd = () => {
+            const caja = L.DomUtil.create("div", "leaflet-bar mapa-control-comodo");
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = "🎯 Centrar";
+            b.title = "Centrar ruta completa";
+            L.DomEvent.disableClickPropagation(caja);
+            b.addEventListener("click", () => {
+                if (limitesActuales) mapa.fitBounds(limitesActuales.pad(.18), {maxZoom: 15, animate: true});
+            });
+            caja.append(b);
+            return caja;
+        };
+        btnCentrar.addTo(mapa);
         capa = L.layerGroup().addTo(mapa);
         resultado._mapaLeaflet = mapa;
         seleccionar(tarjetas[0]);
         setTimeout(() => mapa.invalidateSize(), 100);
+
+        resultado.querySelectorAll(".ruta-pasos li[data-etapa-idx]").forEach(item => {
+            item.addEventListener("click", e => {
+                if (e.target.closest("a, button")) return;
+                const opcionIdx = item.dataset.opcionIdx;
+                const etapaIdx = Number(item.dataset.etapaIdx);
+                const tarjeta = tarjetas.find(t => t.dataset.identificador === opcionIdx);
+                if (tarjeta && !tarjeta.classList.contains("seleccionada")) {
+                    seleccionar(tarjeta);
+                }
+                const coords = capasEtapas[etapaIdx];
+                if (coords && coords.length) {
+                    if (coords.length === 1) mapa.setView(coords[0], 15, {animate: true});
+                    else mapa.fitBounds(L.latLngBounds(coords).pad(.3), {maxZoom: 16, animate: true});
+                }
+            });
+        });
     }
 }
 
@@ -277,19 +322,113 @@ function colorTransporte(linea = "", red = "") {
         "ML1": "#3cb4e6", "ML2": "#8c5a9e", "ML3": "#e1251a"
     };
     if (categoria.includes("metro") && identificador && coloresMetro[identificador]) return coloresMetro[identificador];
-    if (categoria.includes("cercan")) return "#8d2635";
-    if (categoria.includes("emt") || categoria.includes("urbano")) return "#e56a32";
-    if (categoria.includes("interurbano")) return "#1c73a8";
+    if (categoria.includes("cercan")) return "#7A2E8E";
+    if (categoria.includes("emt") || categoria.includes("urbano") || categoria.includes("interurbano")) return "#0B6E4F";
+    if (categoria.includes("coche")) return "#17213A";
     return "#335f9e";
+}
+
+function extraerCodigoLinea(linea = "") {
+    const m = linea.toUpperCase().match(/(?:COGE|ORIENTATIVO\s*·)\s*(ML\s*\d+|L\s*\d+|C-?\d+|R|\d+)/);
+    return m ? m[1].replace(/\s+/g, "") : "";
+}
+
+function minutosEntre(desde = "", hasta = "") {
+    const [h1, m1] = desde.split(":").map(Number);
+    const [h2, m2] = hasta.split(":").map(Number);
+    if (!Number.isFinite(h1) || !Number.isFinite(h2)) return null;
+    let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+    if (diff < 0) diff += 1440;
+    return diff;
 }
 
 function colorearEtapas(resultado) {
     resultado.querySelectorAll(".ruta-pasos li").forEach(etapa => {
-        const color = etapa.classList.contains("paso-caminar")
-            ? "#ee9a2c" : colorTransporte(etapa.dataset.linea, etapa.dataset.red);
+        const esPie = etapa.classList.contains("paso-caminar");
+        const color = esPie ? "#94A3B8" : colorTransporte(etapa.dataset.linea, etapa.dataset.red);
         etapa.style.setProperty("--color-etapa", color);
+
+        const mins = minutosEntre(etapa.dataset.desde, etapa.dataset.hasta);
+        const minEl = etapa.querySelector("[data-duracion-etapa]");
+        if (minEl && mins !== null) {
+            minEl.textContent = `${mins} min`;
+        }
+        const esperaEl = etapa.querySelector("[data-espera-etapa]");
+        if (esperaEl && mins !== null) {
+            esperaEl.textContent = `Espera y enlace estimado: ~${mins} min`;
+        }
+
         const icono = etapa.querySelector(".ruta-paso-icono");
-        if (icono && etapa.classList.contains("paso-transporte")) icono.style.backgroundColor = color;
+        if (icono && etapa.classList.contains("paso-transporte")) {
+            icono.style.backgroundColor = color;
+            const codigo = extraerCodigoLinea(etapa.dataset.linea);
+            if (codigo) icono.textContent = codigo;
+        }
+    });
+}
+
+function rellenarResumenTarjetas(resultado) {
+    resultado.querySelectorAll(".ruta-opcion").forEach(tarjeta => {
+        const cont = tarjeta.querySelector("[data-resumen-etapas]");
+        if (!cont) return;
+        const pasos = [...tarjeta.querySelectorAll(".ruta-pasos li")];
+        const chips = [];
+        pasos.forEach((paso, idx) => {
+            const esPie = paso.classList.contains("paso-caminar");
+            const mins = minutosEntre(paso.dataset.desde, paso.dataset.hasta);
+            if (esPie) {
+                if (idx === 0 && mins > 0) {
+                    chips.push({tipo: "pie", texto: `🚶 ${mins}m`});
+                }
+                return;
+            }
+            const red = (paso.dataset.red || "").toLowerCase();
+            const codigo = extraerCodigoLinea(paso.dataset.linea);
+            const color = colorTransporte(paso.dataset.linea, paso.dataset.red);
+            let texto = codigo || paso.dataset.linea || "Transporte";
+            if (red.includes("metro")) texto = `M ${codigo || ""}`.trim();
+            else if (red.includes("emt") || red.includes("urbano") || red.includes("interurbano")) texto = `🚌 ${codigo || ""}`.trim();
+            else if (red.includes("cercan")) texto = `🚆 ${codigo || ""}`.trim();
+            else if (red.includes("coche")) texto = `🚗 Coche (${mins ?? ""}m)`.trim();
+            chips.push({tipo: "transporte", texto, color});
+        });
+
+        cont.innerHTML = "";
+        if (!chips.length) {
+            cont.hidden = true;
+            return;
+        }
+        chips.forEach((c, i) => {
+            if (i > 0) {
+                const sep = document.createElement("span");
+                sep.className = "etapa-sep";
+                sep.textContent = "›";
+                cont.appendChild(sep);
+            }
+            const pill = document.createElement("span");
+            pill.className = c.tipo === "pie" ? "etapa-pill etapa-pie" : "etapa-pill";
+            if (c.color) pill.style.backgroundColor = c.color;
+            pill.textContent = c.texto;
+            cont.appendChild(pill);
+        });
+    });
+}
+
+function prepararSelectorModo(formulario, campos) {
+    const grupo = formulario.querySelector("#selector-modo");
+    const hidden = formulario.querySelector("#campo-modo");
+    if (!grupo || !hidden) return;
+    grupo.querySelectorAll("button[data-modo]").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const modo = btn.dataset.modo;
+            hidden.value = modo;
+            grupo.querySelectorAll("button[data-modo]").forEach(b => b.classList.toggle("on", b === btn));
+            const origen = campos.get("origen");
+            const destino = campos.get("destino");
+            if (origen?.latitud?.value && origen?.longitud?.value && destino?.latitud?.value && destino?.longitud?.value) {
+                formulario.requestSubmit();
+            }
+        });
     });
 }
 
