@@ -11,7 +11,7 @@
         <input type="hidden" name="calcular" value="true">
         <div class="buscador-puntos">
             <div class="buscador-punto" th:each="campo : ${ {'origen','destino'} }">
-                <label class="form-label ruta-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Desde' : 'Hasta'}"></label>
+                <div class="buscador-label-fila"><label class="form-label ruta-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Desde' : 'Hasta'}"></label><button th:if="${campo == 'origen'}" type="button" id="origen-ubicacion-actual" class="ubicacion-rapida">⌖ Mi ubicación actual</button></div>
                 <div class="ruta-input-wrap">
                     <span class="ruta-input-dot" th:classappend="${campo == 'origen' ? 'dot-origen' : 'dot-destino'}"></span>
                     <input class="form-control ruta-input" th:field="*{__${campo}__}" th:list="|${campo}-paradas|"
@@ -26,6 +26,7 @@
             </div>
             <button type="button" class="buscador-intercambiar" id="intercambiar-puntos" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino">⇄</button>
         </div>
+        <p id="estado-origen-actual" class="small text-secondary mt-2 mb-0" role="status" aria-live="polite" hidden></p>
         <div class="buscador-acciones">
             <div class="buscador-cuando"><label for="modo-salida" class="visually-hidden">Cuándo viajar</label><select name="salirAhora" id="modo-salida" class="form-select"><option value="true" th:selected="${busqueda.salirAhora}">Salir ahora</option><option value="false" th:selected="${!busqueda.salirAhora and (param.calcular != null or param.trayecto != null)}">Llegar a una hora</option></select></div>
             <div id="hora-programada"><label for="llegada" class="visually-hidden">Fecha y hora de llegada</label><input class="form-control" type="datetime-local" th:field="*{llegada}" required><div class="text-danger small" th:errors="*{llegada}"></div></div>

@@ -4,7 +4,10 @@ document.addEventListener("DOMContentLoaded", () => {
         for (const nombre of ["origen", "destino"]) {
             if (formulario.elements[nombre]) campos.set(nombre, configurarUbicacion(formulario, nombre));
         }
-        if (formulario.id === "busqueda-ruta") prepararMapaBusqueda(formulario, campos);
+        if (formulario.id === "busqueda-ruta") {
+            prepararOrigenActual(formulario, campos.get("origen"));
+            prepararMapaBusqueda(formulario, campos);
+        }
     }
     prepararResultado(document.querySelector("#resultado-ruta"));
     prepararActualizacion();
@@ -329,4 +332,32 @@ function prepararActualizacion() {
         if (evento.persisted) programar();
     });
     programar();
+}
+
+function prepararOrigenActual(formulario, origen) {
+    const boton = formulario.querySelector('#origen-ubicacion-actual');
+    const estado = formulario.querySelector('#estado-origen-actual');
+    if (!boton || !origen) return;
+    let revision = 0;
+    const informar = texto => {estado.hidden = false;estado.textContent = texto;};
+    const cambiado = () => {revision++;estado.hidden = true;};
+    origen.texto.addEventListener('input', cambiado);
+    origen.texto.addEventListener('ubicacion', cambiado);
+    boton.addEventListener('click', () => {
+        if (!navigator.geolocation) {informar('Ubicación no disponible en este navegador. Escribe una dirección o elige en el mapa.');return;}
+        const turno = ++revision;
+        boton.disabled = true;
+        informar('Buscando tu ubicación…');
+        navigator.geolocation.getCurrentPosition(posicion => {
+            boton.disabled = false;
+            if (turno !== revision) return;
+            origen.seleccionar('Mi ubicación actual', posicion.coords.latitude.toFixed(6), posicion.coords.longitude.toFixed(6));
+            informar('Origen actualizado · precisión aproximada: ' + Math.round(posicion.coords.accuracy) + ' m.');
+            if (!formulario.elements.destino.value) formulario.elements.destino.focus();
+        }, error => {
+            boton.disabled = false;
+            if (turno !== revision) return;
+            informar(error.code === 1 ? 'Permiso de ubicación denegado. Puedes escribir una dirección o elegir en el mapa.' : 'No se pudo obtener tu ubicación. Inténtalo otra vez o escribe una dirección.');
+        }, {enableHighAccuracy:true, timeout:12000, maximumAge:0});
+    });
 }
