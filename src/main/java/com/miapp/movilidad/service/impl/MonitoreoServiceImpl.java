@@ -106,6 +106,10 @@ public class MonitoreoServiceImpl implements MonitoreoService {
         boolean alerta;
         String recomendacion;
 
+        if (trayecto.getMinutosBase() <= 0) {
+            return new EjecucionMonitoreo(fechaHora, null, null, null, null, diaNoLectivo, false,
+                    "Duración pendiente. Busca una ruta o indica los minutos para calcular la hora de salida.", trayecto);
+        }
         resumen = trafico.consultar(trayecto);
         tiempo = clima.consultar(trayecto.getDestinoLat(), trayecto.getDestinoLon());
         duracion = null;

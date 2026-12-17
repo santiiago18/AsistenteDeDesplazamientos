@@ -1,6 +1,6 @@
 # Laboratorio de movilidad
 
-Entrada: /hoy. Conserva el planificador real en /rutas y los planes privados en /trayectos/{id}/plan.
+Entrada: /laboratorio. La portada /hoy muestra las citas de hoy y el buscador de rutas. Conserva el planificador real en /rutas y los planes privados en /trayectos/{id}/plan.
 
 ## Alcance implementado
 

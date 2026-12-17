@@ -38,7 +38,7 @@ public class MonitoreoController {
 
     @GetMapping("/")
     public String inicio() {
-        return "redirect:/rutas";
+        return "redirect:/hoy";
     }
 
     @GetMapping("/trayectos")
@@ -73,6 +73,10 @@ public class MonitoreoController {
         llegada = ahora.toLocalDate().atTime(trayecto.getHoraObjetivo());
         if (!llegada.isAfter(ahora)) {
             llegada = llegada.plusDays(1);
+        }
+        if (trayecto.getMinutosBase() <= 0) {
+            redireccion.addFlashAttribute("error", "Añade la duración o busca una ruta antes de crear el recordatorio de salida.");
+            return "redirect:/trayectos";
         }
         minutos = trayecto.getMinutosBase();
         for (indice = 0; indice < trayecto.getTramos().size(); indice++) {

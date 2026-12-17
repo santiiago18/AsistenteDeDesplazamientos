@@ -21,7 +21,7 @@ public class LaboratorioController {
         this.actual=actual;this.espacios=espacios;this.trayectos=trayectos;this.json=json;this.usuarios=usuarios;
         this.gtfs=gtfs;
     }
-    @GetMapping("/hoy") public String hoy() {return "laboratorio";}
+    @GetMapping("/laboratorio") public String laboratorio() {return "laboratorio";}
     @GetMapping("/api/personal") @ResponseBody
     public JsonNode leer() throws Exception {return json.readTree(espacios.findById(actual.id()).map(EspacioPersonal::getContenido).orElse("{}"));}
     @PostMapping("/api/personal") @ResponseBody

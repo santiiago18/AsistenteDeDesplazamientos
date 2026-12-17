@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function configurarUbicacion(formulario, nombre) {
-    const texto = formulario.elements[nombre];
+    const texto = formulario.elements[nombre] || formulario.elements[nombre + "Nombre"];
     const latitud = formulario.elements[nombre + "Lat"];
     const longitud = formulario.elements[nombre + "Lon"];
     const lista = document.getElementById(nombre + "-paradas");
@@ -79,6 +79,13 @@ function prepararMapaBusqueda(formulario, campos) {
     let mapa;
     let activo = "origen";
 
+    formulario.querySelector("#intercambiar-puntos")?.addEventListener("click", () => {
+        const origen = campos.get("origen");
+        const destino = campos.get("destino");
+        const copia = [origen.texto.value, origen.latitud.value, origen.longitud.value];
+        origen.seleccionar(destino.texto.value, destino.latitud.value, destino.longitud.value);
+        destino.seleccionar(copia[0], copia[1], copia[2]);
+    });
     if (typeof L === "undefined") return;
     selector.hidden = false;
     for (const boton of botones) {
@@ -87,13 +94,6 @@ function prepararMapaBusqueda(formulario, campos) {
             botones.forEach(opcion => opcion.setAttribute("aria-pressed", String(opcion === boton)));
         });
     }
-    formulario.querySelector("#intercambiar-puntos")?.addEventListener("click", () => {
-        const origen = campos.get("origen");
-        const destino = campos.get("destino");
-        const copia = [origen.texto.value, origen.latitud.value, origen.longitud.value];
-        origen.seleccionar(destino.texto.value, destino.latitud.value, destino.longitud.value);
-        destino.seleccionar(copia[0], copia[1], copia[2]);
-    });
     selector.addEventListener("toggle", () => {
         if (!selector.open) return;
         if (!mapa) {
@@ -117,6 +117,7 @@ function prepararMapaBusqueda(formulario, campos) {
 }
 
 function agregarCapaBase(mapa) {
+    prepararMapaComodo(mapa);
     const calles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         maxZoom: 19,

@@ -65,6 +65,7 @@ public class TrayectoController {
 
         formulario.setUsuarioId(actual.id());
         id = formulario.getId();
+        boolean nuevo = id == null;
         if (!errores.hasErrors()) {
             try {
                 id = trayectos.guardar(formulario);
@@ -80,7 +81,7 @@ public class TrayectoController {
             vista = prepararVista(modelo, trayecto);
         } else {
             redireccion.addFlashAttribute("mensaje", "Trayecto guardado.");
-            vista = "redirect:/trayectos/editar/" + id;
+            vista = nuevo ? "redirect:/hoy" : "redirect:/trayectos/editar/" + id;
         }
         return vista;
     }
@@ -157,7 +158,7 @@ public class TrayectoController {
         formulario.setDestinoLat(trayecto.getDestinoLat());
         formulario.setDestinoLon(trayecto.getDestinoLon());
         formulario.setHoraObjetivo(trayecto.getHoraObjetivo());
-        formulario.setMinutosBase(trayecto.getMinutosBase());
+        formulario.setMinutosBase(trayecto.getMinutosBase() > 0 ? trayecto.getMinutosBase() : null);
         formulario.setUsuarioId(trayecto.getUsuario().getId());
         return formulario;
     }

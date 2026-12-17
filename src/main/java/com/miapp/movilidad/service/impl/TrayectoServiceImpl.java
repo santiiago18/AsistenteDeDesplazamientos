@@ -60,13 +60,13 @@ public class TrayectoServiceImpl implements TrayectoService {
         if (formulario.getId() == null) {
             trayecto = new Trayecto(nombre, origen, formulario.getOrigenLat(), formulario.getOrigenLon(),
                     destino, formulario.getDestinoLat(), formulario.getDestinoLon(),
-                    formulario.getHoraObjetivo(), formulario.getMinutosBase(), usuario);
+                    formulario.getHoraObjetivo(), formulario.getMinutosBase() == null ? 0 : formulario.getMinutosBase(), usuario);
             trayecto = trayectos.save(trayecto);
         } else {
             trayecto = buscarParaEditar(formulario.getId());
             trayecto.actualizar(nombre, origen, formulario.getOrigenLat(), formulario.getOrigenLon(),
                     destino, formulario.getDestinoLat(), formulario.getDestinoLon(),
-                    formulario.getHoraObjetivo(), formulario.getMinutosBase(), usuario);
+                    formulario.getHoraObjetivo(), formulario.getMinutosBase() == null ? 0 : formulario.getMinutosBase(), usuario);
         }
         return trayecto.getId();
     }
@@ -145,7 +145,9 @@ public class TrayectoServiceImpl implements TrayectoService {
         ValidacionDatos.comprobarRango("origenLon", formulario.getOrigenLon(), -180, 180);
         ValidacionDatos.comprobarRango("destinoLat", formulario.getDestinoLat(), -90, 90);
         ValidacionDatos.comprobarRango("destinoLon", formulario.getDestinoLon(), -180, 180);
-        ValidacionDatos.comprobarRango("minutosBase", formulario.getMinutosBase(), 1, 1440);
+        if (formulario.getMinutosBase() != null) {
+            ValidacionDatos.comprobarRango("minutosBase", formulario.getMinutosBase(), 1, 1440);
+        }
         if (formulario.getHoraObjetivo() == null) {
             throw new DatoIncorrectoException("horaObjetivo", "Indica la hora de llegada.");
         }

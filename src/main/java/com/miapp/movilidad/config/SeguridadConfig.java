@@ -46,7 +46,7 @@ public class SeguridadConfig {
         if (!id.isBlank() && !secreto.isBlank()) {
             http.oauth2Login(login -> login.loginPage("/login")
                     .userInfoEndpoint(info -> info.oidcUserService(google))
-                    .defaultSuccessUrl("/agenda/google", true)
+                    .defaultSuccessUrl("/hoy", true)
                     .failureHandler((peticion, respuesta, error) -> {
                         String destino = "/login?error";
                         if (error instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauth

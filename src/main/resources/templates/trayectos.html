@@ -61,7 +61,7 @@
                     </div>
                     <p class="text-secondary mt-2 mb-1" th:text="|${trayecto.origenNombre} → ${trayecto.destinoNombre}|"></p>
                     <p class="small text-secondary mb-0"
-                       th:text="|${trayecto.usuario.nombre} · Llegada a las ${#temporals.format(trayecto.horaObjetivo, 'HH:mm')} · ${trayecto.minutosBase} min habituales|"></p>
+                       th:text="|${trayecto.usuario.nombre} · Llegada a las ${#temporals.format(trayecto.horaObjetivo, 'HH:mm')} · ${trayecto.minutosBase > 0 ? trayecto.minutosBase + ' min habituales' : 'Duración pendiente'}|"></p>
                 </div>
                 <div class="resultado" th:classappend="${analisis.alertaGenerada} ? ' resultado-alerta'" th:if="${analisis != null}">
                     <p class="mb-1" th:text="${analisis.mensajeRecomendacion}"></p>

@@ -9,7 +9,7 @@
         <h1 th:text="${trayecto == null ? 'Nuevo trayecto' : 'Editar trayecto'}"></h1>
         <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Volver a trayectos</a>
     </header>
-    <form class="panel mb-4" th:action="@{/trayectos/guardar}" th:object="${formulario}" method="post">
+    <form id="trayecto-ubicaciones" data-lugares="/rutas/lugares" class="panel mb-4" th:action="@{/trayectos/guardar}" th:object="${formulario}" method="post">
         <input type="hidden" th:field="*{id}">
         <div class="row g-3">
             <div class="col-12 col-md-6">
@@ -22,45 +22,35 @@
                 <p class="form-control-plaintext" th:text="${usuarios[0].nombre}"></p>
                 <input type="hidden" th:field="*{usuarioId}">
             </div>
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="origenNombre">Origen</label>
-                <input class="form-control" th:field="*{origenNombre}" required maxlength="120" th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{origenNombre}"></div>
+            <div class="col-12 col-md-6" th:each="punto : ${ {'origen','destino'} }">
+                <label class="form-label" th:for="|${punto}Nombre|" th:text="${punto == 'origen' ? 'A · Origen' : 'B · Destino'}"></label>
+                <input class="form-control" th:field="*{__${punto}__Nombre}" th:list="|${punto}-paradas|" placeholder="Busca una dirección, lugar o parada" autocomplete="off" required maxlength="120">
+                <datalist th:id="|${punto}-paradas|"></datalist>
+                <input type="hidden" th:field="*{__${punto}__Lat}"><input type="hidden" th:field="*{__${punto}__Lon}">
+                <div class="text-danger small" th:errors="*{__${punto}__Nombre}"></div>
+                <div class="text-danger small" th:errors="*{__${punto}__Lat}"></div>
+                <div class="text-danger small" th:errors="*{__${punto}__Lon}"></div>
+                <button type="button" class="btn btn-link btn-sm px-0" th:attr="data-ubicacion-actual=${punto}">⌖ Mi ubicación actual</button>
             </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="origenLat">Latitud de origen</label>
-                <input class="form-control" th:field="*{origenLat}" type="number" step="any" min="-90" max="90" required th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{origenLat}"></div>
-            </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="origenLon">Longitud de origen</label>
-                <input class="form-control" th:field="*{origenLon}" type="number" step="any" min="-180" max="180" required th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{origenLon}"></div>
-            </div>
-            <div class="col-12 col-md-6">
-                <label class="form-label" for="destinoNombre">Destino</label>
-                <input class="form-control" th:field="*{destinoNombre}" required maxlength="120" th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{destinoNombre}"></div>
-            </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="destinoLat">Latitud de destino</label>
-                <input class="form-control" th:field="*{destinoLat}" type="number" step="any" min="-90" max="90" required th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{destinoLat}"></div>
-            </div>
-            <div class="col-6 col-md-3">
-                <label class="form-label" for="destinoLon">Longitud de destino</label>
-                <input class="form-control" th:field="*{destinoLon}" type="number" step="any" min="-180" max="180" required th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{destinoLon}"></div>
+            <div class="col-12">
+                <div class="d-flex flex-wrap gap-2 align-items-center mb-2" role="group" aria-label="Punto que quieres marcar">
+                    <button type="button" class="btn btn-sm btn-primary" data-marcar="origen" aria-pressed="true">A · Marcar origen</button>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-marcar="destino" aria-pressed="false">B · Marcar destino</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="intercambiar-trayecto">⇄ Intercambiar</button>
+                </div>
+                <p id="estado-ubicaciones" class="small text-secondary" role="status" aria-live="polite">Busca una dirección o toca el mapa para marcar el origen. Puedes mover los marcadores.</p>
+                <div id="mapa-trayecto" class="mapa-trayecto" aria-label="Mapa de origen y destino"></div>
+                <noscript><p class="alert alert-warning">Activa JavaScript para buscar direcciones o seleccionar puntos en el mapa.</p></noscript>
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label" for="horaObjetivo">Hora de llegada</label>
+                <label class="form-label" for="horaObjetivo">Hora de llegada</label><div id="horas-rapidas" class="d-flex flex-wrap gap-2 mb-2" role="group" aria-label="Elegir hora de llegada"></div>
                 <input class="form-control" th:field="*{horaObjetivo}" type="time" required th:errorclass="is-invalid">
                 <div class="invalid-feedback" th:errors="*{horaObjetivo}"></div>
             </div>
             <div class="col-12 col-md-6">
-                <label class="form-label" for="minutosBase">Duración habitual (min)</label>
-                <input class="form-control" th:field="*{minutosBase}" type="number" min="1" max="1440" step="1" required th:errorclass="is-invalid">
-                <div class="invalid-feedback" th:errors="*{minutosBase}"></div>
+                <div class="d-flex justify-content-between align-items-center mb-2"><label class="form-label mb-0" for="minutosBase">Duración habitual (min, opcional)</label><button type="button" class="btn btn-sm btn-outline-primary" id="calcular-duracion">↻ Calcular automáticamente</button></div>
+                <input class="form-control" th:field="*{minutosBase}" type="number" min="1" max="1440" step="1" placeholder="Opcional" th:errorclass="is-invalid">
+                <div class="invalid-feedback" th:errors="*{minutosBase}"></div><p id="estado-duracion" class="small text-secondary mt-2 mb-0" role="status" aria-live="polite">Se calcula al seleccionar origen y destino. También puedes escribirla.</p>
             </div>
         </div>
         <button class="btn btn-primary mt-4" type="submit" th:disabled="${#lists.isEmpty(usuarios)}">Guardar trayecto</button>
@@ -138,5 +128,10 @@
     </template>
 </main>
 <footer th:replace="~{fragments :: pie}"></footer>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="/js/rutas-combinadas.js"></script>
+<script defer src="/js/trayecto-ubicaciones.js"></script>
+<script defer src="/js/trayecto-tiempo.js"></script>
 </body>
 </html>

@@ -58,6 +58,7 @@ class SeguridadIntegrationTest {
     @Autowired Clock reloj;
     @MockitoBean DatosIniciales iniciales;
     @MockitoBean GoogleCalendarRepository google;
+    @MockitoBean com.miapp.movilidad.service.impl.RutasCombinadasService rutasAutomaticas;
     Usuario ana;
     Usuario bruno;
     Trayecto propio;
@@ -119,6 +120,14 @@ class SeguridadIntegrationTest {
     void formulariosIncluyenCsrfYRechazanPostSinToken() throws Exception {
         mvc.perform(get("/trayectos/nuevo").with(comoAna())).andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"_csrf\"")));
+        mvc.perform(get("/trayectos/nuevo").with(comoAna()))
+                .andExpect(content().string(containsString("<input type=\"hidden\" id=\"origenLat\"")))
+                .andExpect(content().string(containsString("<input type=\"hidden\" id=\"destinoLon\"")))
+                .andExpect(content().string(containsString("id=\"mapa-trayecto\"")));
+        mvc.perform(get("/trayectos/editar/" + propio.getId()).with(comoAna()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"origenLat\" value=\"40.4\"")))
+                .andExpect(content().string(containsString("name=\"destinoLon\" value=\"-3.8\"")));
         mvc.perform(post("/trayectos/eliminar/" + propio.getId()).with(comoAna())).andExpect(status().isForbidden());
         mvc.perform(post("/logout").with(comoAna())).andExpect(status().isForbidden());
         mvc.perform(post("/logout").with(comoAna()).with(csrf())).andExpect(redirectedUrl("/login?salida"));
@@ -261,6 +270,37 @@ class SeguridadIntegrationTest {
         } finally { SecurityContextHolder.clearContext(); }
     }
     @Test
+    void duracionAutomaticaUsaRutaDisponibleYAdmiteAusenciaDeOpciones() throws Exception {
+        var opcion = new com.miapp.movilidad.dto.RutaCombinada.Opcion(null, null, List.of(), 37, 1, 200, true, null);
+        var resultado = new com.miapp.movilidad.dto.RutaCombinada(null, null, List.of(), "", false, false, true, List.of(), List.of(opcion));
+        when(rutasAutomaticas.buscar(any())).thenReturn(resultado);
+        mvc.perform(get("/rutas/duracion").with(comoAna()).param("origen", "Casa").param("destino", "Clase")
+                .param("origenLat", "40.4").param("origenLon", "-3.7").param("destinoLat", "40.5").param("destinoLon", "-3.8"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.minutos").value(37));
+        verify(rutasAutomaticas).buscar(argThat(f -> f.isSalirAhora() && f.getEnViaje() == null));
+        when(rutasAutomaticas.buscar(any())).thenReturn(new com.miapp.movilidad.dto.RutaCombinada(null, null, List.of(), "", false, false, false, List.of(), List.of()));
+        mvc.perform(get("/rutas/duracion").with(comoAna())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.disponible").value(false)).andExpect(jsonPath("$.minutos").doesNotExist());
+    }
+
+    @Test
+    void guardaTrayectoSinDuracionYLoMuestraPendiente() throws Exception {
+        mvc.perform(post("/trayectos/guardar").with(comoAna()).with(csrf())
+                .param("nombre", "Sin duración").param("origenNombre", "Casa").param("destinoNombre", "Clase")
+                .param("origenLat", "40.4").param("origenLon", "-3.7")
+                .param("destinoLat", "40.5").param("destinoLon", "-3.8")
+                .param("horaObjetivo", "09:00").param("minutosBase", ""))
+                .andExpect(redirectedUrl("/hoy"));
+        var guardado = trayectos.findByUsuarioIdOrderByNombreAsc(ana.getId()).stream()
+                .filter(t -> t.getNombre().equals("Sin duración")).findFirst().orElseThrow();
+        assertThat(guardado.getMinutosBase()).isZero();
+        mvc.perform(get("/trayectos").with(comoAna())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Duración pendiente")));
+        mvc.perform(get("/trayectos/" + guardado.getId() + "/plan").with(comoAna()))
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Duración pendiente")));
+    }
+
+    @Test
     void laboratorioAislaCuentasYExigeCsrf() throws Exception {
         mvc.perform(get("/hoy").with(comoAna())).andExpect(status().isOk());
         mvc.perform(post("/api/personal").with(comoAna()).contentType("application/json").content("{\"nota\":\"privada\"}"))
@@ -273,6 +313,23 @@ class SeguridadIntegrationTest {
         mvc.perform(post("/api/personal/eliminar").with(comoAna()).with(csrf()).contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest());
         assertThat(usuarios.findById(ana.getId())).isPresent();
+    }
+
+    @Test
+    void portadaMuestraSoloCitasPropiasDeHoyYConservaBuscador() throws Exception {
+        var hoy = LocalDateTime.now(reloj).withHour(12).withMinute(0);
+        citas.save(new CitaMovilidad("Viaje de hoy de Ana", hoy, propio));
+        citas.save(new CitaMovilidad("Viaje secreto de Bruno", hoy, ajeno));
+        citas.save(new CitaMovilidad("Viaje futuro de Ana", hoy.plusDays(1), propio));
+        mvc.perform(get("/").with(comoAna())).andExpect(redirectedUrl("/hoy"));
+        mvc.perform(get("/hoy").with(comoAna())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Viaje de hoy de Ana")))
+                .andExpect(content().string(not(containsString("Viaje secreto de Bruno"))))
+                .andExpect(content().string(not(containsString("Viaje futuro de Ana"))))
+                .andExpect(content().string(containsString("id=\"busqueda-ruta\"")))
+                .andExpect(content().string(not(containsString("id=\"laboratorio\""))));
+        mvc.perform(get("/laboratorio").with(comoAna())).andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"laboratorio\"")));
     }
 
     @Test

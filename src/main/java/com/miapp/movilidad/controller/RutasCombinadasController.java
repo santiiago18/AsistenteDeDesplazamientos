@@ -32,10 +32,14 @@ public class RutasCombinadasController {
     private final Clock reloj;
     private final AgendaGoogleService agendaGoogle;
     private final CustodiaGoogle custodiaGoogle;
+    private final com.miapp.movilidad.service.impl.AgendaMovilidadService agenda;
+    private final com.miapp.movilidad.security.UsuarioActual actual;
 
     public RutasCombinadasController(RutasCombinadasService rutas, UbicacionesTransporteService ubicaciones,
                                      TrayectoService trayectos, Clock reloj, LugaresService lugares,
-                                     AgendaGoogleService agendaGoogle, CustodiaGoogle custodiaGoogle) {
+                                     AgendaGoogleService agendaGoogle, CustodiaGoogle custodiaGoogle,
+                                     com.miapp.movilidad.service.impl.AgendaMovilidadService agenda,
+                                     com.miapp.movilidad.security.UsuarioActual actual) {
         this.rutas = rutas;
         this.ubicaciones = ubicaciones;
         this.trayectos = trayectos;
@@ -43,13 +47,15 @@ public class RutasCombinadasController {
         this.lugares = lugares;
         this.agendaGoogle = agendaGoogle;
         this.custodiaGoogle = custodiaGoogle;
+        this.agenda = agenda;
+        this.actual = actual;
     }
 
-    @GetMapping("/rutas")
+    @GetMapping({"/rutas", "/hoy"})
     public String buscar(@ModelAttribute("busqueda") BusquedaRutaFormulario formulario, BindingResult errores,
                           @RequestParam(required = false) Long trayecto,
                           @RequestParam(defaultValue = "false") boolean calcular, Model modelo,
-                          HttpSession sesion) {
+                          HttpSession sesion, jakarta.servlet.http.HttpServletRequest peticion) {
         if (trayecto != null && !errores.hasErrors()) {
             cargarTrayecto(formulario, trayectos.obtener(trayecto));
             calcular = true;
@@ -71,7 +77,35 @@ public class RutasCombinadasController {
         modelo.addAttribute("googleConectado", google.conectado() && !google.reautorizar());
         modelo.addAttribute("googleNecesitaReautorizar", google.conectado() && google.reautorizar());
         modelo.addAttribute("csrfGoogle", csrfGoogle(sesion));
+        boolean portada = peticion.getRequestURI().equals(peticion.getContextPath() + "/hoy");
+        modelo.addAttribute("portada", portada);
+        if (portada) {
+            modelo.addAttribute("accesosRapidos", trayectos.listar(actual.id()).stream().limit(4).toList());
+            var hoy = java.time.LocalDate.now(reloj);
+            var citasHoy = agenda.listarDelUsuario(actual.id(), hoy, hoy.plusDays(1));
+            modelo.addAttribute("citasHoy", citasHoy.stream().limit(3).toList());
+            modelo.addAttribute("totalHoy", citasHoy.size());
+            modelo.addAttribute("fechaHoy", hoy);
+            modelo.addAttribute("ahora", LocalDateTime.now(reloj));
+        }
         return "rutas-combinadas";
+    }
+
+    @GetMapping("/rutas/duracion")
+    @ResponseBody
+    public java.util.Map<String, Object> duracion(@ModelAttribute BusquedaRutaFormulario formulario) {
+        formulario.setSalirAhora(true);
+        formulario.setEnViaje(null);
+        try {
+            var resultado = rutas.buscar(formulario);
+            var minutos = resultado.opciones().stream().mapToInt(opcion -> opcion.duracionMinutos())
+                    .filter(valor -> valor > 0 && valor <= 1440).min();
+            if (minutos.isPresent()) return java.util.Map.of("disponible", true, "minutos", minutos.getAsInt(),
+                    "mensaje", "Estimación de la opción más rápida saliendo ahora. Puedes ajustarla.");
+            return java.util.Map.of("disponible", false, "mensaje", "No hay una combinación disponible. Puedes guardar sin duración o indicar los minutos.");
+        } catch (DatoIncorrectoException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Selecciona origen y destino válidos.");
+        }
     }
 
     @GetMapping("/rutas/paradas")

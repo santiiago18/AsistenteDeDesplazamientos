@@ -89,4 +89,6 @@ Al arrancar con una base existente, Hibernate añade las tablas y columnas del p
 
 ## Laboratorio de movilidad
 
-En **Hoy** (/hoy) se pueden explorar las ideas adicionales del equipo: escenarios de puntualidad, lluvia y retrasos; diario, gastos, CO2, favoritos, accesibilidad, encuentros y demostracion guiada. Los calculos de demostracion estan identificados como simulados. Consulta [alcance y API](docs/LABORATORIO.md) para distinguir funciones operativas y simuladas. El buscador GTFS existente continua en **Buscar ruta**.
+En **Laboratorio de movilidad** (/laboratorio) se pueden explorar las ideas adicionales del equipo: escenarios de puntualidad, lluvia y retrasos; diario, gastos, CO2, favoritos, accesibilidad, encuentros y demostracion guiada. Los calculos de demostracion estan identificados como simulados. Consulta [alcance y API](docs/LABORATORIO.md) para distinguir funciones operativas y simuladas. El buscador GTFS existente continua en **Buscar ruta**.
+
+La portada **Hoy** (/hoy) combina un resumen de hasta tres citas de la agenda local del día con el buscador de rutas completo. Inicio y acceso con Google llevan a esta portada. Los eventos de Google sin incorporar a la agenda local siguen disponibles desde Calendar.

@@ -21,7 +21,7 @@ class CalculadorItinerario {
 
         salida = objetivo.minusMinutes(margen);
         if (horarios.isEmpty()) {
-            salida = salida.minusMinutes(trayecto.getMinutosBase());
+            salida = trayecto.getMinutosBase() > 0 ? salida.minusMinutes(trayecto.getMinutosBase()) : null;
         }
         for (indice = horarios.size() - 1; indice >= 0 && salida != null; indice--) {
             salida = ultimaSalida(horarios.get(indice), salida);
@@ -45,7 +45,11 @@ class CalculadorItinerario {
         cursor = salida;
         pasos.add(new PasoPlan("Salir", salida, trayecto.getOrigenNombre()));
         if (horarios.isEmpty()) {
-            cursor = cursor.plusMinutes(trayecto.getMinutosBase());
+            if (trayecto.getMinutosBase() > 0) cursor = cursor.plusMinutes(trayecto.getMinutosBase());
+            else {
+                cursor = null;
+                pasos.add(new PasoPlan("Duración pendiente", null, "Busca una ruta o añade la duración habitual para calcular la salida."));
+            }
         }
         for (indice = 0; indice < horarios.size() && cursor != null; indice++) {
             tramo = trayecto.getTramos().get(indice);

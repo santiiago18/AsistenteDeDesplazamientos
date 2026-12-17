@@ -1,31 +1,17 @@
 <!doctype html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments :: cabecera('Buscar ruta')}"></head>
+<head th:replace="~{fragments :: cabecera(${portada} ? 'Hoy' : 'Buscar ruta')}"></head>
 <body>
 <nav th:replace="~{fragments :: navegacion}"></nav>
-<main class="container py-4 ruta-page">
+<main class="container py-4 ruta-page" th:classappend="${portada} ? 'inicio-page' : ''">
     <div th:replace="~{fragments :: mensajes}"></div>
-    <header class="ruta-hero">
-        <div>
-            <p class="ruta-eyebrow">PLANIFICADOR MULTIMODAL</p>
-            <h1>Encuentra tu mejor ruta</h1>
-            <p class="ruta-subtitulo">Compara horarios, transbordos y caminatas para llegar a tiempo.</p>
-        </div>
-        <div class="ruta-hero-icon" aria-hidden="true">↗</div>
-    </header>
-
-    <form th:action="@{/rutas}" method="get" th:object="${busqueda}" class="panel ruta-busqueda mb-4"
+    <form th:action="@{/rutas}" method="get" th:object="${busqueda}" class="panel ruta-busqueda buscador-compacto mb-4"
           id="busqueda-ruta" th:data-lugares="@{/rutas/lugares}">
-        <div class="ruta-busqueda-titulo">
-            <span class="ruta-paso">01</span>
-            <div>
-                <h2>¿De dónde a dónde?</h2>
-                <p>Busca direcciones, lugares o paradas. También puedes marcar los puntos en el mapa.</p>
-            </div>
-        </div>
-        <div class="row g-3 align-items-end">
-            <div class="col-lg-4" th:each="campo : ${ {'origen','destino'} }">
-                <label class="form-label ruta-label" th:for="${campo}" th:text="${campo == 'origen' ? 'PUNTO DE SALIDA' : 'DESTINO'}"></label>
+        <div class="buscador-cabecera"><div><span class="buscador-etiqueta">VAMOS ALLÁ</span><h1>¿A dónde vamos?</h1></div><span class="buscador-sello">Tu mejor ruta, a un paso</span></div>
+        <input type="hidden" name="calcular" value="true">
+        <div class="buscador-puntos">
+            <div class="buscador-punto" th:each="campo : ${ {'origen','destino'} }">
+                <label class="form-label ruta-label" th:for="${campo}" th:text="${campo == 'origen' ? 'Desde' : 'Hasta'}"></label>
                 <div class="ruta-input-wrap">
                     <span class="ruta-input-dot" th:classappend="${campo == 'origen' ? 'dot-origen' : 'dot-destino'}"></span>
                     <input class="form-control ruta-input" th:field="*{__${campo}__}" th:list="|${campo}-paradas|"
@@ -38,14 +24,15 @@
                 <div class="text-danger small" th:errors="*{__${campo}__Lat}"></div>
                 <div class="text-danger small" th:errors="*{__${campo}__Lon}"></div>
             </div>
-            <div class="col-lg-4">
-                <label class="form-label ruta-label" for="llegada">QUIERO LLEGAR A LAS</label>
-                <input class="form-control ruta-input" type="datetime-local" th:field="*{llegada}" required>
-                <div class="text-danger small" th:errors="*{llegada}"></div>
-            </div>
+            <button type="button" class="buscador-intercambiar" id="intercambiar-puntos" aria-label="Intercambiar origen y destino" title="Intercambiar origen y destino">⇄</button>
+        </div>
+        <div class="buscador-acciones">
+            <div class="buscador-cuando"><label for="modo-salida" class="visually-hidden">Cuándo viajar</label><select name="salirAhora" id="modo-salida" class="form-select"><option value="true" th:selected="${busqueda.salirAhora}">Salir ahora</option><option value="false" th:selected="${!busqueda.salirAhora and (param.calcular != null or param.trayecto != null)}">Llegar a una hora</option></select></div>
+            <div id="hora-programada"><label for="llegada" class="visually-hidden">Fecha y hora de llegada</label><input class="form-control" type="datetime-local" th:field="*{llegada}" required><div class="text-danger small" th:errors="*{llegada}"></div></div>
+            <button type="submit" class="btn btn-primary buscador-boton">Buscar ruta <span aria-hidden="true">→</span></button>
         </div>
         <details id="selector-ubicacion" class="ruta-mapa-selector mt-3" hidden>
-            <summary><span class="ruta-mapa-pin">⌖</span> Elegir origen o destino en el mapa</summary>
+            <summary><span class="ruta-mapa-pin">⌖</span> Elegir en el mapa</summary>
             <div class="d-flex flex-wrap gap-2 my-3" role="group" aria-label="Punto a elegir">
                 <button class="btn btn-sm btn-outline-primary" type="button" data-punto="origen" aria-pressed="true">Marcar origen</button>
                 <button class="btn btn-sm btn-outline-primary" type="button" data-punto="destino" aria-pressed="false">Marcar destino</button>
@@ -53,15 +40,30 @@
             <div id="mapa-busqueda" class="mapa-busqueda rounded-4" aria-label="Mapa para marcar origen y destino"></div>
             <p class="small text-secondary mt-2 mb-0">Selecciona primero el punto que vas a marcar y después pulsa sobre el mapa.</p>
         </details>
-        <div class="ruta-form-pie">
-            <button type="button" class="btn btn-link px-0" id="intercambiar-puntos">↕ Intercambiar origen y destino</button>
-            <div class="d-flex flex-wrap gap-2">
-                <button type="submit" name="salirAhora" value="true" class="btn btn-primary btn-lg" formnovalidate>Salir ahora <span aria-hidden="true">→</span></button>
-                <button type="submit" name="calcular" value="true" class="btn btn-outline-primary btn-lg">Buscar para esa hora</button>
-            </div>
-        </div>
     </form>
 
+    <section class="atajos-rutas" th:if="${portada}" aria-label="Tus trayectos guardados">
+        <div class="atajos-titulo"><h2>A un toque</h2><a href="/trayectos">Mis trayectos →</a></div>
+        <div class="atajos-lista"><a class="atajo-ruta" th:each="guardado : ${accesosRapidos}" th:href="@{/rutas(trayecto=${guardado.id})}"><span class="atajo-icono" aria-hidden="true">↗</span><span><strong th:text="${guardado.nombre}"></strong><small th:text="${guardado.destinoNombre}"></small></span></a><a class="atajo-ruta atajo-nuevo" href="/trayectos/nuevo"><span class="atajo-icono" aria-hidden="true">＋</span><span><strong>Guardar trayecto</strong><small>Ten a mano tus sitios habituales</small></span></a></div>
+    </section>
+    <section th:if="${portada}" class="hoy-resumen" aria-labelledby="hoy-titulo">
+        <div class="hoy-cabecera">
+            <div><p class="hoy-fecha" th:text="${#temporals.format(fechaHoy, 'dd/MM/yyyy')}"></p><h2 id="hoy-titulo">Tu día, de un vistazo</h2></div>
+            <a class="hoy-agenda" href="/agenda">Ver agenda <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hoy-vacio" th:if="${#lists.isEmpty(citasHoy)}">
+            <span class="hoy-calendario" aria-hidden="true">▦</span>
+            <div><strong>Hoy tienes el camino libre</strong><p>No hay viajes programados en tu agenda. Busca una ruta o añade tu próxima cita.</p></div>
+            <a href="/agenda" class="btn btn-outline-primary btn-sm">Organizar mi día</a>
+        </div>
+        <div class="hoy-viajes" th:unless="${#lists.isEmpty(citasHoy)}">
+            <a class="hoy-viaje" th:each="cita : ${citasHoy}" th:href="@{/agenda/{id}(id=${cita.id})}">
+                <div class="hoy-hora"><time th:text="${#temporals.format(cita.inicio,'HH:mm')}"></time><span th:text="${cita.inicio.isBefore(ahora)} ? 'Hora pasada' : 'Hoy'"></span></div>
+                <div class="hoy-viaje-info"><strong th:text="${cita.titulo}"></strong><p><span th:text="${cita.trayecto.origenNombre}"></span> → <span th:text="${cita.trayecto.destinoNombre}"></span></p><span class="hoy-duracion" th:text="${cita.trayecto.minutosBase > 0 ? cita.trayecto.minutosBase + ' min habituales · Ver plan →' : 'Duración pendiente · Ver plan →'}"></span></div>
+            </a>
+        </div>
+        <p th:if="${totalHoy > 3}" class="small mt-2 mb-0"><a href="/agenda" th:text="|Ver las ${totalHoy} citas de hoy|"></a></p>
+    </section>
     <section th:if="${ruta}" id="resultado-ruta" class="ruta-resultados" aria-labelledby="titulo-ruta"
              th:data-directo="${ruta.consultarEnDirecto}">
         <div class="ruta-resultados-cabecera">
@@ -209,5 +211,6 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script defer th:src="@{/js/rutas-combinadas.js}"></script>
+<script defer src="/js/buscador-compacto.js"></script>
 </body>
 </html>
