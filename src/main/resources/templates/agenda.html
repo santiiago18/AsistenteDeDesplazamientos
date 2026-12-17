@@ -33,20 +33,51 @@
         </section>
         <section class="col-12 col-lg-7">
             <div class="panel">
-                <h2 class="h4">Próximas citas</h2>
-                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(citas)}">Todavía no hay citas.</p>
-                <article class="registro" th:each="cita : ${citas}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
-                        <a class="fw-semibold" th:href="@{/agenda/{id}(id=${cita.id})}" th:text="${cita.titulo}"></a>
-                        <div class="text-secondary small"
-                             th:text="|${#temporals.format(cita.inicio, 'dd/MM HH:mm')} · ${cita.trayecto.destinoNombre}|"></div>
-                        <p class="mb-0 mt-1" th:if="${cita.resumen != null}" th:text="${cita.resumen}"></p>
+                        <h2 class="h4 mb-1">Calendario de citas</h2>
+                        <p class="mute sm mb-0" id="cal-filtro-info" th:unless="${#lists.isEmpty(citas)}">Próximas citas</p>
                     </div>
-                </article>
+                    <div class="d-flex flex-wrap align-items-center gap-2" th:unless="${#lists.isEmpty(citas)}">
+                        <button type="button" class="pill" id="cal-ver-todos" hidden>Ver todos los días</button>
+                        <div class="seg" role="group" aria-label="Modo de vista">
+                            <button type="button" class="on" data-cal-view="lista">Por días</button>
+                            <button type="button" data-cal-view="tablero">Semana</button>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-secondary mb-0" th:if="${#lists.isEmpty(citas)}">Todavía no hay citas.</p>
+                <div class="d-grid gap-4" th:unless="${#lists.isEmpty(citas)}">
+                    <div class="border rounded-4 p-3 bg-white">
+                        <div class="cal-head mb-3">
+                            <strong id="cal-mes-titulo" class="font-display">Mes</strong>
+                            <div class="cal-nav">
+                                <button type="button" id="cal-prev" aria-label="Mes anterior">‹</button>
+                                <button type="button" id="cal-today">Hoy</button>
+                                <button type="button" id="cal-next" aria-label="Mes siguiente">›</button>
+                            </div>
+                        </div>
+                        <div class="cal-grid" id="cal-grid"></div>
+                    </div>
+                    <div id="cal-eventos-vista"></div>
+                </div>
+                <div data-cal-source hidden>
+                    <div th:each="cita : ${citas}" data-cal-item
+                         th:attr="data-fecha=${#temporals.format(cita.inicio,'yyyy-MM-dd')},
+                                  data-hora=${#temporals.format(cita.inicio,'HH:mm')},
+                                  data-titulo=${cita.titulo},
+                                  data-lugar=${cita.trayecto.destinoNombre},
+                                  data-url=@{/agenda/{id}(id=${cita.id})},
+                                  data-accion-texto='Ver plan',
+                                  data-resumen=${cita.resumen != null ? cita.resumen : ''}">
+                        <span th:text="${cita.titulo}"></span>
+                    </div>
+                </div>
             </div>
         </section>
     </div>
 </main>
 <footer th:replace="~{fragments :: pie}"></footer>
+<script defer th:src="@{/js/calendario-vista.js}"></script>
 </body>
 </html>

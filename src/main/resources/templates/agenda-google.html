@@ -48,51 +48,113 @@
         </th:block>
     </section>
 
-    <section class="panel mb-3" th:if="${configurado && google.conectado && !google.reautorizar}">
-        <p th:if="${google.sincronizada}" class="small text-secondary"
-           th:text="|Última sincronización ${#temporals.format(google.sincronizada,'dd/MM HH:mm')}.|"></p>
-        <p th:if="${google.aviso}" class="alert alert-warning" th:text="${google.aviso}"></p>
-        <form method="post" th:action="@{/agenda/google/origen}"
-              th:data-lugares="@{/rutas/lugares}" class="mb-3">
-            <label class="form-label" for="origen">Origen habitual</label>
-            <div class="d-flex flex-wrap gap-2">
-                <input class="form-control w-auto" name="origen" id="origen" list="origen-paradas"
-                       autocomplete="off" maxlength="180" th:value="${google.origen?.nombre}" required>
-                <datalist id="origen-paradas"></datalist>
-                <input type="hidden" name="origenLat" th:value="${google.origen?.latitud}">
-                <input type="hidden" name="origenLon" th:value="${google.origen?.longitud}">
-                <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
-                <button class="btn btn-primary">Guardar origen</button>
+    <div class="row g-4 mb-4" th:if="${configurado && google.conectado && !google.reautorizar}">
+        <section class="col-12" th:classappend="${proximaRuta != null} ? ' col-lg-7' : ''">
+            <div class="panel h-100">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h2 class="h4 mb-1">Cuenta conectada</h2>
+                        <p th:if="${google.sincronizada}" class="small text-secondary mb-0"
+                           th:text="|Última sincronización: ${#temporals.format(google.sincronizada,'dd/MM HH:mm')}|"></p>
+                    </div>
+                    <span class="chip-estado chip-bajo">✓ Conectado</span>
+                </div>
+                <p th:if="${google.aviso}" class="alert alert-warning" th:text="${google.aviso}"></p>
+                <form method="post" th:action="@{/agenda/google/origen}"
+                      th:data-lugares="@{/rutas/lugares}" class="mb-3">
+                    <label class="form-label fw-semibold" for="origen">Origen habitual</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <input class="form-control flex-grow-1" style="min-width: 220px;" name="origen" id="origen" list="origen-paradas"
+                               autocomplete="off" maxlength="180" th:value="${google.origen?.nombre}" placeholder="Ej. Calle Mayor, Madrid" required>
+                        <datalist id="origen-paradas"></datalist>
+                        <input type="hidden" name="origenLat" th:value="${google.origen?.latitud}">
+                        <input type="hidden" name="origenLon" th:value="${google.origen?.longitud}">
+                        <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                        <button class="btn btn-primary">Guardar origen</button>
+                    </div>
+                </form>
+                <form method="post" th:action="@{/agenda/google/desconectar}">
+                    <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
+                    <button class="btn btn-sm btn-outline-secondary">Desconectar</button>
+                </form>
             </div>
-        </form>
-        <form method="post" th:action="@{/agenda/google/desconectar}">
-            <input type="hidden" name="csrfGoogle" th:value="${csrfGoogle}">
-            <button class="btn btn-sm btn-outline-secondary">Desconectar</button>
-        </form>
-    </section>
-    <section class="panel mb-3" th:if="${proximaRuta}">
-        <h2 class="h4">Próximo desplazamiento</h2>
-        <a th:href="@{/agenda/google/evento(id=${proximo.id})}" th:text="${proximo.titulo}"></a>
-        <p th:if="${proximaRuta.llegada != null}"
-           th:text="|Salida ${#temporals.format(proximaRuta.salida,'dd/MM HH:mm')} · Llegada ${#temporals.format(proximaRuta.llegada,'dd/MM HH:mm')}|"></p>
-        <p th:if="${proximaRuta.llegada == null}">No hay una combinación disponible para la hora de este evento.</p>
-        <p th:if="${proximaRuta.llegada != null && !proximaRuta.aTiempo}" class="text-danger">La ruta llegaría después del comienzo del evento.</p>
-    </section>
+        </section>
+        <section class="col-12 col-lg-5" th:if="${proximaRuta}">
+            <div class="hero-card h-100">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                    <b class="sm">Próximo desplazamiento</b>
+                    <span class="chip-estado chip-alto" th:if="${proximaRuta.llegada != null && !proximaRuta.aTiempo}">! Llega tarde</span>
+                    <span class="chip-estado chip-bajo" th:if="${proximaRuta.llegada != null && proximaRuta.aTiempo}">✓ A tiempo</span>
+                </div>
+                <h2 style="font-size:22px;margin:0" th:text="${proximo.titulo}">Evento</h2>
+                <div style="opacity:.85" th:if="${proximaRuta.llegada != null}"
+                     th:text="|Salida ${#temporals.format(proximaRuta.salida,'dd/MM HH:mm')} → Llegada ${#temporals.format(proximaRuta.llegada,'dd/MM HH:mm')}|"></div>
+                <div style="opacity:.85" th:if="${proximaRuta.llegada == null}">
+                    No hay una combinación disponible para la hora de este evento.
+                </div>
+                <div class="mt-auto">
+                    <a class="btn btn-light" th:href="@{/agenda/google/evento(id=${proximo.id})}">Ver ruta recomendada</a>
+                </div>
+            </div>
+        </section>
+    </div>
+
     <section class="panel" th:if="${google.conectado && !google.reautorizar}">
-        <h2 class="h4">Próximos eventos</h2>
-        <p th:if="${google.eventos.isEmpty()}">El calendario no tiene próximos eventos con hora.</p>
-        <p th:if="${avisoRuta}" class="text-secondary" th:text="${avisoRuta}"></p>
-        <article class="registro" th:each="evento : ${google.eventos}">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
             <div>
-                <strong th:text="${evento.titulo}"></strong>
-                <div class="text-secondary small" th:text="|${#temporals.format(evento.inicio,'dd/MM HH:mm')} · ${evento.lugar.isBlank() ? 'Sin ubicación' : evento.lugar}|"></div>
+                <h2 class="h4 mb-1">Calendario de eventos</h2>
+                <p class="mute sm mb-0" id="cal-filtro-info" th:unless="${google.eventos.isEmpty()}">Próximos 14 días</p>
             </div>
-            <a class="btn btn-sm btn-outline-primary" th:if="${!evento.lugar.isBlank()}"
-               th:href="@{/agenda/google/evento(id=${evento.id})}">Ver ruta</a>
-        </article>
+            <div class="d-flex flex-wrap align-items-center gap-2" th:unless="${google.eventos.isEmpty()}">
+                <button type="button" class="pill" id="cal-ver-todos" hidden>Ver todos los días</button>
+                <div class="seg" role="group" aria-label="Modo de vista">
+                    <button type="button" class="on" data-cal-view="lista">Por días</button>
+                    <button type="button" data-cal-view="tablero">Semana</button>
+                </div>
+            </div>
+        </div>
+        <p th:if="${google.eventos.isEmpty()}" class="mute mb-0">El calendario no tiene próximos eventos con hora.</p>
+        <p th:if="${avisoRuta}" class="text-secondary" th:text="${avisoRuta}"></p>
+
+        <div class="row g-4 align-items-start" th:unless="${google.eventos.isEmpty()}">
+            <div class="col-12 col-lg-4">
+                <div class="border rounded-4 p-3 bg-white">
+                    <div class="cal-head mb-3">
+                        <strong id="cal-mes-titulo" class="font-display">Mes</strong>
+                        <div class="cal-nav">
+                            <button type="button" id="cal-prev" aria-label="Mes anterior">‹</button>
+                            <button type="button" id="cal-today">Hoy</button>
+                            <button type="button" id="cal-next" aria-label="Mes siguiente">›</button>
+                        </div>
+                    </div>
+                    <div class="cal-grid" id="cal-grid"></div>
+                    <div class="d-flex flex-wrap gap-3 mt-3 pt-2 border-top sm mute">
+                        <span class="d-inline-flex align-items-center gap-1"><span style="width:10px;height:10px;border-radius:3px;background:var(--ink);display:inline-block"></span> Hoy</span>
+                        <span class="d-inline-flex align-items-center gap-1"><span style="width:10px;height:10px;border-radius:3px;background:#DCE7F9;display:inline-block"></span> Con eventos</span>
+                        <span class="d-inline-flex align-items-center gap-1"><span style="width:10px;height:10px;border-radius:3px;border:1.5px solid var(--red);display:inline-block"></span> Seleccionado</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-lg-8">
+                <div id="cal-eventos-vista"></div>
+            </div>
+        </div>
+
+        <div data-cal-source hidden>
+            <div th:each="evento : ${google.eventos}" data-cal-item
+                 th:attr="data-fecha=${#temporals.format(evento.inicio,'yyyy-MM-dd')},
+                          data-hora=${#temporals.format(evento.inicio,'HH:mm')},
+                          data-titulo=${evento.titulo},
+                          data-lugar=${evento.lugar},
+                          data-url=${!evento.lugar.isBlank() ? '/agenda/google/evento?id=' + evento.id : ''},
+                          data-accion-texto='Ver ruta'">
+                <span th:text="${evento.titulo}"></span>
+            </div>
+        </div>
     </section>
 </main>
 <footer th:replace="~{fragments :: pie}"></footer>
 <script defer th:src="@{/js/rutas-combinadas.js}"></script>
+<script defer th:src="@{/js/calendario-vista.js}"></script>
 </body>
 </html>
