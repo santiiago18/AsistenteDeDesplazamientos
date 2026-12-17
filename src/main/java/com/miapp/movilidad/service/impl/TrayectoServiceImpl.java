@@ -135,6 +135,16 @@ public class TrayectoServiceImpl implements TrayectoService {
         return trayectos.buscarParaEditar(id).orElseThrow(() -> new RegistroNoEncontradoException("El trayecto"));
     }
 
+    @Override
+    @Transactional
+    public boolean alternarFavorito(Long id) {
+        Trayecto trayecto;
+
+        trayecto = obtener(id);
+        trayecto.setFavorito(!trayecto.isFavorito());
+        return trayecto.isFavorito();
+    }
+
     private TramoTrayecto buscarTramo(Long trayectoId, Long tramoId) {
         return tramos.findByIdAndTrayectoId(tramoId, trayectoId)
                 .orElseThrow(() -> new RegistroNoEncontradoException("El tramo"));

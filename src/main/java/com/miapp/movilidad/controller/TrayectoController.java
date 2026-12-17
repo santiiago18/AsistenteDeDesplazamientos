@@ -113,6 +113,16 @@ public class TrayectoController {
         return "trayecto-eliminar";
     }
 
+    @PostMapping("/{id}/favorito")
+    public String alternarFavorito(@PathVariable Long id, RedirectAttributes redireccion) {
+        boolean favorito;
+
+        favorito = trayectos.alternarFavorito(id);
+        redireccion.addFlashAttribute("mensaje",
+                favorito ? "Trayecto añadido a accesos rápidos." : "Trayecto quitado de accesos rápidos.");
+        return "redirect:/trayectos";
+    }
+
     @PostMapping("/eliminar/{id}")
     public String eliminar(@PathVariable Long id, RedirectAttributes redireccion) {
         trayectos.eliminar(id);

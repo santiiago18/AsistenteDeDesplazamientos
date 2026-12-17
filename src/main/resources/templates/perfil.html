@@ -3,14 +3,48 @@
 <head th:replace="~{fragments :: cabecera('Mi cuenta')}"></head>
 <body>
 <nav th:replace="~{fragments :: navegacion}"></nav>
-<main class="container py-4">
-    <section class="panel">
+<main class="container py-4 py-lg-5">
+    <div th:replace="~{fragments :: mensajes}"></div>
+    <section class="panel mb-4">
         <h1 class="h3">Mi cuenta</h1>
-        <p class="mb-1" th:text="${cuenta.nombre}"></p>
+        <p class="mb-1 fw-semibold" th:text="${cuenta.nombre}"></p>
         <p class="text-secondary" th:text="${cuenta.email}"></p>
         <p>Has iniciado sesión con Google. Tus trayectos y tu agenda son privados.</p>
-        <a class="btn btn-primary" th:href="@{/agenda/google}">Gestionar Google Calendar</a>
-        <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Mis trayectos</a>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" th:href="@{/agenda/google}">Gestionar Google Calendar</a>
+            <a class="btn btn-outline-secondary" th:href="@{/trayectos}">Mis trayectos</a>
+        </div>
+    </section>
+
+    <section class="panel mb-4">
+        <h2 class="h4 mb-3">Centro de privacidad</h2>
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <h3 class="h6 fw-bold">Qué datos guardamos</h3>
+                <p class="small text-secondary mb-0">Guardamos tu nombre, correo, identificador de Google, trayectos habituales, citas de agenda e historial de análisis en la base de datos local.</p>
+            </div>
+            <div class="col-12 col-md-6">
+                <h3 class="h6 fw-bold">Qué se envía a APIs externas</h3>
+                <p class="small text-secondary mb-0">Solo enviamos coordenadas a Open-Meteo (clima) y TomTom (tráfico), y el año actual a Nager.Date (festivos). Si conectas Google Calendar, leemos tus próximos eventos y creamos recordatorios solo cuando tú lo pides.</p>
+            </div>
+        </div>
+        <hr class="my-3">
+        <h3 class="h6 fw-bold mb-2">Niveles de confianza de los datos</h3>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="chip-estado chip-bajo">Alta · Horario oficial actualizado</span>
+            <span class="chip-estado chip-horario">Media · Frecuencia publicada</span>
+            <span class="chip-estado chip-parcial">Baja · Estimación por distancia</span>
+            <span class="chip-estado chip-neutro">Personal · Basado en tus viajes</span>
+        </div>
+    </section>
+
+    <section class="panel border-danger-subtle">
+        <h2 class="h5 text-danger">Eliminar todos mis datos</h2>
+        <p class="small text-secondary">Esta acción borra de forma permanente tu perfil, trayectos, historial de análisis, avisos, citas y vínculos con Google Calendar.</p>
+        <form method="post" th:action="@{/perfil/eliminar-datos}" class="d-flex flex-wrap gap-2 align-items-center">
+            <input class="form-control w-auto" name="confirmacion" placeholder="Escribe ELIMINAR" autocomplete="off" required>
+            <button class="btn btn-primary" type="submit">Eliminar todos mis datos</button>
+        </form>
     </section>
 </main>
 <footer th:replace="~{fragments :: pie}"></footer>

@@ -16,5 +16,7 @@ public interface TrayectoService {
 
     void eliminarTramo(Long trayectoId, Long tramoId);
 
+    boolean alternarFavorito(Long id);
+
     void eliminar(Long id);
 }

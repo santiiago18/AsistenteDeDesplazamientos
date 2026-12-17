@@ -52,6 +52,9 @@ public class Trayecto {
     @Column(nullable = false)
     private Integer minutosBase;
 
+    @Column(nullable = false)
+    private boolean favorito;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "usuario_id", nullable = false, foreignKey = @ForeignKey(name = "fk_trayecto_usuario"))
     private Usuario usuario;
@@ -180,5 +183,13 @@ public class Trayecto {
 
     public Integer getUmbralAviso() {
         return umbralAviso;
+    }
+
+    public boolean isFavorito() {
+        return favorito;
+    }
+
+    public void setFavorito(boolean favorito) {
+        this.favorito = favorito;
     }
 }

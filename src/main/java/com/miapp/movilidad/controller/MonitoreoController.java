@@ -44,9 +44,22 @@ public class MonitoreoController {
     @GetMapping("/trayectos")
     public String listar(Model modelo) {
         AgendaGoogleService.Vista google;
+        java.util.List<com.miapp.movilidad.dto.EstadoTrayecto> estados;
+        java.util.List<Trayecto> favoritos;
+        int indice;
+        Trayecto item;
 
         google = agendaGoogle.consultar();
-        modelo.addAttribute("estados", monitoreo.listarEstados(actual.id()));
+        estados = monitoreo.listarEstados(actual.id());
+        favoritos = new java.util.ArrayList<>();
+        for (indice = 0; indice < estados.size(); indice++) {
+            item = estados.get(indice).getTrayecto();
+            if (item.isFavorito()) {
+                favoritos.add(item);
+            }
+        }
+        modelo.addAttribute("estados", estados);
+        modelo.addAttribute("favoritos", favoritos);
         modelo.addAttribute("avisosPendientes", avisos.pendientes(actual.id()));
         modelo.addAttribute("googleConectado", google.conectado() && !google.reautorizar());
         return "trayectos";

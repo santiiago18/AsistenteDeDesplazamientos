@@ -12,6 +12,23 @@
         </div>
         <a th:href="@{/trayectos/nuevo}" class="btn btn-primary">Nuevo trayecto</a>
     </header>
+    <section class="panel mb-4" th:unless="${#lists.isEmpty(favoritos)}" aria-labelledby="titulo-favoritos">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h5 mb-0" id="titulo-favoritos">Accesos rápidos</h2>
+            <span class="chip-estado chip-horario">Favoritos</span>
+        </div>
+        <div class="row g-2">
+            <div class="col-12 col-md-6" th:each="fav : ${favoritos}">
+                <div class="registro border-top-0 border rounded-3 px-3 py-2">
+                    <div>
+                        <strong th:text="${fav.nombre}"></strong>
+                        <div class="small text-secondary" th:text="|${fav.origenNombre} → ${fav.destinoNombre}|"></div>
+                    </div>
+                    <a class="btn btn-primary btn-sm" th:href="@{/rutas(trayecto=${fav.id})}">Planificar ahora</a>
+                </div>
+            </div>
+        </div>
+    </section>
     <section class="panel mb-4" th:unless="${#lists.isEmpty(avisosPendientes)}" aria-labelledby="titulo-avisos">
         <h2 class="h4" id="titulo-avisos">Avisos de salida</h2>
         <article class="registro d-flex flex-wrap justify-content-between gap-2"
@@ -79,6 +96,10 @@
                     <a th:unless="${googleConectado}" class="btn btn-outline-secondary" th:href="@{/agenda/google}">Conectar Calendar</a>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/{id}/historial(id=${trayecto.id})}">Historial</a>
                     <a class="btn btn-outline-secondary" th:href="@{/trayectos/editar/{id}(id=${trayecto.id})}">Editar</a>
+                    <form th:action="@{/trayectos/{id}/favorito(id=${trayecto.id})}" method="post">
+                        <button class="btn btn-outline-secondary" type="submit"
+                                th:text="${trayecto.favorito ? '★ Favorito' : '☆ Favorito'}"></button>
+                    </form>
                 </div>
             </article>
         </div>

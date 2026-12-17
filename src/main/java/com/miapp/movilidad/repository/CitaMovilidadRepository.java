@@ -19,4 +19,6 @@ public interface CitaMovilidadRepository extends JpaRepository<CitaMovilidad, Lo
     @EntityGraph(attributePaths = {"trayecto", "trayecto.usuario"})
     List<CitaMovilidad> findByInicioGreaterThanEqualAndInicioLessThanOrderByInicioAsc(
             LocalDateTime desde, LocalDateTime hasta);
+
+    void deleteByTrayectoUsuarioId(Long usuarioId);
 }
