@@ -1,1 +1,222 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sin conexi髇</title><body><main><h1>Sin conexi髇</h1><p>Esta copia no recibe incidencias ni horarios nuevos.</p><pre id="resumen" style="white-space:pre-wrap"></pre><button id="borrar">Eliminar copia local</button><a href="/hoy">Reintentar</a></main><script src="/js/offline.js"></script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sin conexi贸n 路 Asistente de Desplazamientos</title>
+    <style>
+        :root {
+            --tinta: #141d34;
+            --rojo: #c81d25;
+            --rojo-hover: #a8161d;
+            --fondo: #f8f6f2;
+            --borde: #e2ded8;
+            --texto-suave: #5a6475;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--fondo);
+            color: var(--tinta);
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        }
+        .barra {
+            background: var(--tinta);
+            color: #fff;
+            padding: 1rem 1.25rem;
+        }
+        .barra-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .marca {
+            display: inline-flex;
+            align-items: center;
+            gap: .65rem;
+            font-weight: 750;
+            font-size: 1.05rem;
+            letter-spacing: -.02em;
+            color: #fff;
+            text-decoration: none;
+        }
+        .marca-icono {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: var(--rojo);
+            color: #fff;
+        }
+        .chip-offline {
+            display: inline-flex;
+            align-items: center;
+            gap: .35rem;
+            padding: .28rem .7rem;
+            border-radius: 999px;
+            background: #fec619;
+            color: #3a2600;
+            font-size: .78rem;
+            font-weight: 700;
+        }
+        main {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1rem;
+        }
+        .card {
+            width: 100%;
+            max-width: 480px;
+            background: #fff;
+            border: 1px solid var(--borde);
+            border-radius: 16px;
+            padding: 2rem 1.75rem;
+            box-shadow: 0 4px 18px rgba(20, 29, 52, .06);
+        }
+        .estado-icono {
+            display: grid;
+            place-items: center;
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: #f8d3d6;
+            color: #9e1e26;
+            margin-bottom: 1.15rem;
+        }
+        h1 {
+            margin: 0 0 .45rem;
+            font-size: 1.55rem;
+            font-weight: 750;
+            letter-spacing: -.03em;
+        }
+        .subtitulo {
+            margin: 0 0 1.25rem;
+            color: var(--texto-suave);
+            line-height: 1.5;
+            font-size: .95rem;
+        }
+        .resumen-box {
+            background: var(--fondo);
+            border: 1px solid var(--borde);
+            border-radius: 12px;
+            padding: 1rem 1.1rem;
+            margin-bottom: 1.4rem;
+        }
+        .resumen-titulo {
+            font-size: .78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--texto-suave);
+            margin: 0 0 .45rem;
+        }
+        #resumen {
+            margin: 0;
+            white-space: pre-wrap;
+            font-family: inherit;
+            font-size: .92rem;
+            line-height: 1.55;
+            color: var(--tinta);
+        }
+        .acciones {
+            display: grid;
+            gap: .65rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: .95rem;
+            font-weight: 600;
+            padding: .68rem 1.1rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: background-color .15s, border-color .15s;
+        }
+        .btn-primary {
+            border: 1.5px solid var(--rojo);
+            background: var(--rojo);
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: var(--rojo-hover);
+            border-color: var(--rojo-hover);
+        }
+        .btn-outline {
+            border: 1.5px solid #d5d0c8;
+            background: #fff;
+            color: var(--tinta);
+        }
+        .btn-outline:hover {
+            background: #f3f0ea;
+        }
+        .pie-enlace {
+            display: block;
+            text-align: center;
+            margin-top: 1rem;
+            font-size: .88rem;
+            font-weight: 600;
+            color: var(--rojo);
+            text-decoration: none;
+        }
+        .pie-enlace:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<header class="barra">
+    <div class="barra-inner">
+        <a class="marca" href="/hoy">
+            <span class="marca-icono" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6" cy="18" r="2.5"></circle>
+                    <circle cx="18" cy="6" r="2.5"></circle>
+                    <path d="M8.5 17.5C12 17.5 10 6.5 15.5 6.5"></path>
+                </svg>
+            </span>
+            Asistente de Desplazamientos
+        </a>
+        <span class="chip-offline">Sin conexi贸n</span>
+    </div>
+</header>
+<main>
+    <section class="card">
+        <div class="estado-icono" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+                <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+                <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+                <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+                <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+                <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                <line x1="12" y1="20" x2="12.01" y2="20"></line>
+            </svg>
+        </div>
+        <h1>Sin conexi贸n</h1>
+        <p class="subtitulo">No se pudo conectar con el servidor. Esta copia local no recibe incidencias ni horarios nuevos.</p>
+        <div class="resumen-box">
+            <p class="resumen-titulo">Copia guardada en este dispositivo</p>
+            <pre id="resumen">Cargando resumen local...</pre>
+        </div>
+        <div class="acciones">
+            <button type="button" class="btn btn-primary" onclick="window.location.reload()">Reintentar</button>
+            <button id="borrar" type="button" class="btn btn-outline">Eliminar copia local</button>
+        </div>
+        <a class="pie-enlace" href="/hoy">Ir a Hoy</a>
+    </section>
+</main>
+<script src="/js/offline.js"></script>
+</body>
+</html>
