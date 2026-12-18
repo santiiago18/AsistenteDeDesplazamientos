@@ -1,0 +1,41 @@
+<mxfile host="app.diagrams.net" version="24.7.17" type="device">
+  <diagram id="general" name="Vista general">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1" pageWidth="1400" pageHeight="900"><root>
+      <mxCell id="0"/><mxCell id="1" parent="0"/>
+      <mxCell id="t" value="Asistente de Desplazamientos · arquitectura" style="text;html=1;align=center;fontSize=24;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="300" y="30" width="800" height="50" as="geometry"/></mxCell>
+      <mxCell id="c" value="&lt;b&gt;controller (13)&lt;/b&gt;&lt;br&gt;AgendaController · AccesoController&lt;br&gt;PlanificadorController · RutasCombinadasController" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1"><mxGeometry x="50" y="180" width="300" height="150" as="geometry"/></mxCell>
+      <mxCell id="s" value="&lt;b&gt;service (42)&lt;/b&gt;&lt;br&gt;AgendaMovilidadService&lt;br&gt;PlanificadorService · RutasCombinadasService&lt;br&gt;TelegramBotService" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="500" y="180" width="340" height="150" as="geometry"/></mxCell>
+      <mxCell id="m" value="&lt;b&gt;model (12)&lt;/b&gt;&lt;br&gt;Usuario · Trayecto · TramoTrayecto&lt;br&gt;CitaMovilidad · AvisoTelegram&lt;br&gt;VinculoTelegramPendiente" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="1040" y="180" width="300" height="150" as="geometry"/></mxCell>
+      <mxCell id="r" value="&lt;b&gt;repository (36)&lt;/b&gt;&lt;br&gt;JPA · GTFS · CartoCiudad&lt;br&gt;Google Calendar · APIs externas" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1"><mxGeometry x="1040" y="480" width="300" height="130" as="geometry"/></mxCell>
+      <mxCell id="d" value="&lt;b&gt;dto (18)&lt;/b&gt;&lt;br&gt;Formularios · planes · rutas&lt;br&gt;respuestas de APIs" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1"><mxGeometry x="500" y="480" width="300" height="130" as="geometry"/></mxCell>
+      <mxCell id="cfg" value="&lt;b&gt;security (4) + config (8)&lt;/b&gt;&lt;br&gt;OIDC · UsuarioActual · controles de acceso&lt;br&gt;agendas programadas · TelegramPolling" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1"><mxGeometry x="50" y="480" width="300" height="130" as="geometry"/></mxCell>
+      <mxCell id="e1" value="llama" style="endArrow=block;html=1;" edge="1" parent="1" source="c" target="s"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="e2" value="usa y produce" style="endArrow=block;html=1;" edge="1" parent="1" source="s" target="m"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="e3" value="lee / persiste" style="endArrow=block;html=1;" edge="1" parent="1" source="s" target="r"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="e4" value="protege" style="endArrow=block;html=1;" edge="1" parent="1" source="cfg" target="c"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="e5" value="transfiere" style="endArrow=block;html=1;" edge="1" parent="1" source="s" target="d"><mxGeometry relative="1" as="geometry"/></mxCell>
+    </root></mxGraphModel>
+  </diagram>
+  <diagram id="dominio" name="Dominio y Telegram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageWidth="1400" pageHeight="1000"><root>
+      <mxCell id="0"/><mxCell id="1" parent="0"/>
+      <mxCell id="title" value="Dominio y recordatorios Telegram" style="text;html=1;align=center;fontSize=24;fontStyle=1;" vertex="1" parent="1"><mxGeometry x="350" y="25" width="700" height="50" as="geometry"/></mxCell>
+      <mxCell id="u" value="&lt;b&gt;Usuario&lt;/b&gt;&lt;hr&gt;id · nombre · email&lt;br&gt;googleSub · telegramChatId" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="520" y="120" width="300" height="120" as="geometry"/></mxCell>
+      <mxCell id="tr" value="&lt;b&gt;Trayecto&lt;/b&gt;&lt;hr&gt;id · nombre · origen · destino" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="520" y="330" width="300" height="100" as="geometry"/></mxCell>
+      <mxCell id="leg" value="&lt;b&gt;TramoTrayecto&lt;/b&gt;&lt;hr&gt;orden · tipo · línea · paradas" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="80" y="330" width="270" height="100" as="geometry"/></mxCell>
+      <mxCell id="appt" value="&lt;b&gt;CitaMovilidad&lt;/b&gt;&lt;hr&gt;id · título · inicio · resumen" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="520" y="530" width="300" height="100" as="geometry"/></mxCell>
+      <mxCell id="rem" value="&lt;b&gt;AvisoTelegram&lt;/b&gt;&lt;hr&gt;horasAntes · programado · enviado&lt;br&gt;único por cita y tipo" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="980" y="530" width="300" height="115" as="geometry"/></mxCell>
+      <mxCell id="pend" value="&lt;b&gt;VinculoTelegramPendiente&lt;/b&gt;&lt;hr&gt;código temporal · caduca · usuario" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1"><mxGeometry x="980" y="130" width="300" height="100" as="geometry"/></mxCell>
+      <mxCell id="ag" value="&lt;b&gt;AgendaMovilidadService&lt;/b&gt;&lt;hr&gt;guarda cita · programa 24 h y 1 h&lt;br&gt;envía confirmación y procesa pendientes" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="130" y="740" width="350" height="130" as="geometry"/></mxCell>
+      <mxCell id="tg" value="&lt;b&gt;TelegramBotService&lt;/b&gt;&lt;hr&gt;getUpdates · /vincular · /desvincular&lt;br&gt;sendMessage" style="swimlane;html=1;startSize=30;rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1"><mxGeometry x="650" y="740" width="350" height="130" as="geometry"/></mxCell>
+      <mxCell id="c1" value="1 — *" style="startArrow=ERone;endArrow=none;html=1;" edge="1" parent="1" source="u" target="tr"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c2" value="1 — *" style="startArrow=ERone;endArrow=none;html=1;" edge="1" parent="1" source="tr" target="leg"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c3" value="1 — *" style="startArrow=ERone;endArrow=none;html=1;" edge="1" parent="1" source="tr" target="appt"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c4" value="1 — 0..2" style="startArrow=ERone;endArrow=none;html=1;" edge="1" parent="1" source="appt" target="rem"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c5" value="procesa»" style="endArrow=block;html=1;" edge="1" parent="1" source="ag" target="rem"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c6" value="envía / recibe" style="endArrow=block;html=1;" edge="1" parent="1" source="ag" target="tg"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c7" value="vincula usuario" style="endArrow=block;html=1;" edge="1" parent="1" source="tg" target="pend"><mxGeometry relative="1" as="geometry"/></mxCell>
+      <mxCell id="c8" value="chatId se guarda en" style="endArrow=block;html=1;" edge="1" parent="1" source="tg" target="u"><mxGeometry relative="1" as="geometry"/></mxCell>
+    </root></mxGraphModel>
+  </diagram>
+</mxfile>
