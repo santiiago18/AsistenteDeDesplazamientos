@@ -57,11 +57,15 @@
                 </details>
             </form>
 
+            <section th:if="${portada}" class="lugares-personales" th:data-cuenta="${usuarioNombre}" aria-label="Lugares guardados">
+                <h2>Lugares guardados</h2><p class="small text-secondary">Elige un destino para ir desde tu ubicación actual. Se guardan en este navegador.</p>
+                <div class="d-flex flex-wrap gap-3" id="lugares-personales"></div>
+                <p id="estado-lugar" role="status" class="small mt-2"></p>
+                <dialog id="editar-lugar" class="panel"><form method="dialog"><h2 id="titulo-lugar">Configurar lugar</h2><label for="direccion-lugar">Dirección o lugar</label><input id="direccion-lugar" class="form-control" placeholder="Ej. Calle Mayor, Madrid" autocomplete="off"><div id="resultados-lugar" class="d-grid gap-2 my-3"></div><button class="btn btn-outline-secondary">Cerrar</button></form></dialog>
+            </section>
             <section class="atajos-rutas mb-0" th:if="${portada}" aria-label="Tus trayectos guardados">
                 <div class="atajos-titulo"><h2>Favoritos y recientes</h2><a href="/trayectos">Ver todos</a></div>
                 <div class="atajos-lista">
-                    <a class="atajo-ruta" href="/trayectos/nuevo?lugar=Casa"><span class="material-symbols-outlined" aria-hidden="true">home</span><span><strong>Casa</strong><small>Configurar lugar</small></span></a>
-                    <a class="atajo-ruta" href="/trayectos/nuevo?lugar=Trabajo"><span class="material-symbols-outlined" aria-hidden="true">work</span><span><strong>Trabajo</strong><small>Configurar lugar</small></span></a>
                     <a class="atajo-ruta" th:attr="data-destino=${guardado.destinoNombre},data-lat=${guardado.destinoLat},data-lon=${guardado.destinoLon}" th:each="guardado : ${accesosRapidos}" th:href="@{/rutas(trayecto=${guardado.id})}">
                         <span class="atajo-icono material-symbols-outlined" aria-hidden="true" th:text="${guardado.favorito ? 'star' : 'route'}">star</span>
                         <span><strong th:text="${guardado.nombre}"></strong><small th:text="${guardado.destinoNombre}"></small></span>
@@ -232,10 +236,16 @@
                 </div>
                 <aside class="ruta-mapa-panel panel">
                     <div class="ruta-mapa-cabecera">
-                        <div><p class="ruta-eyebrow mb-1">VISTA DEL RECORRIDO</p><h3>Tu ruta en el mapa</h3></div>
+                        <div><p class="ruta-eyebrow mb-1">VISTA DEL RECORRIDO</p><h3>Recorrido esquemático entre paradas</h3></div>
                         <span class="ruta-mapa-compass" aria-hidden="true">N</span>
                     </div>
-                    <div id="mapa-itinerario" class="mapa-itinerario" aria-label="Mapa interactivo del itinerario"></div>
+                    <p class="small text-secondary">Las líneas unen las paradas; no representan el trazado exacto por calles y carreteras.</p>
+                    <a class="btn btn-outline-secondary mb-3" target="_blank" rel="noopener noreferrer"
+                       th:href="@{https://www.google.com/maps/dir/(api=1,origin=${busqueda.origenLat + ',' + busqueda.origenLon},destination=${busqueda.destinoLat + ',' + busqueda.destinoLon},travelmode=${busqueda.modo == 'COCHE' ? 'driving' : 'transit'})}">
+                        <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span> Consultar en Google Maps
+                    </a>
+                    <p class="small text-secondary">Se abre en otra pestaña. Google Maps calcula sus propias alternativas y puede sugerir otras líneas.</p>
+                    <div id="mapa-itinerario" class="mapa-itinerario" aria-label="Mapa interactivo del recorrido esquemático entre paradas"></div>
                     <div class="ruta-leyenda">
                         <span><i class="leyenda-metro"></i> Metro · color de línea</span>
                         <span><i class="leyenda-transporte"></i> Otros transportes</span>

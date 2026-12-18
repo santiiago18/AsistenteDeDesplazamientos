@@ -8,6 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
             prepararOrigenActual(formulario, campos.get("origen"));
             prepararMapaBusqueda(formulario, campos);
             prepararSelectorModo(formulario, campos);
+            prepararLugaresPersonales(formulario, campos);
         }
     }
     prepararResultado(document.querySelector("#resultado-ruta"));
@@ -201,9 +202,9 @@ function prepararResultado(resultado) {
             const color = esPie ? "#ee9a2c" : colorTransporte(segmento.dataset.linea, segmento.dataset.red);
             if (coordenadas.length > 1) {
                 if (!esPie) L.polyline(coordenadas, {color: "#fff", weight: 11, opacity: .95,
-                    lineCap: "round", lineJoin: "round"}).addTo(capa);
+                    dashArray: "12 10", lineCap: "round", lineJoin: "round"}).addTo(capa);
                 const poly = L.polyline(coordenadas, {color, weight: esPie ? 5 : 6, opacity: .92,
-                    dashArray: esPie ? "7 9" : null, lineCap: "round", lineJoin: "round"}).addTo(capa);
+                    dashArray: esPie ? "7 9" : "12 10", lineCap: "round", lineJoin: "round"}).addTo(capa);
                 if (segmento.dataset.linea) {
                     poly.bindTooltip(escaparHtml(segmento.dataset.linea), {sticky: true});
                 }
@@ -505,4 +506,12 @@ function prepararOrigenActual(formulario, origen) {
             informar(error.code === 1 ? 'Permiso de ubicación denegado. Puedes escribir una dirección o elegir en el mapa.' : 'No se pudo obtener tu ubicación. Inténtalo otra vez o escribe una dirección.');
         }, {enableHighAccuracy:true, timeout:12000, maximumAge:0});
     });
+}
+function prepararLugaresPersonales(formulario, campos) {
+ const seccion=document.querySelector('.lugares-personales'); if(!seccion)return;
+ const clave='lugares-v1:'+seccion.dataset.cuenta, lista=document.querySelector('#lugares-personales'), estado=document.querySelector('#estado-lugar'), dialogo=document.querySelector('#editar-lugar'), entrada=document.querySelector('#direccion-lugar'), resultados=document.querySelector('#resultados-lugar');
+ let datos={};try{datos=JSON.parse(localStorage.getItem(clave)||'{}')}catch(e){} let editando,temporizador,revision=0;
+ function editar(tipo){editando=tipo;entrada.value='';resultados.replaceChildren();document.querySelector('#titulo-lugar').textContent='Ubicación de '+tipo;dialogo.showModal();entrada.focus();}
+ function pintar(){lista.replaceChildren();for(const tipo of ['Casa','Trabajo']){const grupo=document.createElement('div');grupo.className='lugar-guardado';const boton=document.createElement('button');boton.type='button';boton.className='btn btn-outline-secondary';const icono=document.createElement('span');icono.className='material-symbols-outlined';icono.setAttribute('aria-hidden','true');icono.textContent=tipo==='Casa'?'home':'work';boton.append(icono,document.createTextNode(' '+tipo));boton.title=datos[tipo]?.nombre||'Configurar '+tipo;boton.onclick=()=>{if(!datos[tipo])return editar(tipo);const lugar=datos[tipo];campos.get('destino').seleccionar(lugar.nombre,lugar.latitud,lugar.longitud);if(!navigator.geolocation){estado.textContent='Ubicación no disponible. Escribe el origen en Desde.';return;}boton.disabled=true;estado.textContent='Buscando tu ubicación actual…';navigator.geolocation.getCurrentPosition(pos=>{boton.disabled=false;campos.get('origen').seleccionar('Mi ubicación actual',pos.coords.latitude,pos.coords.longitude);formulario.requestSubmit();},()=>{boton.disabled=false;estado.textContent='No se pudo obtener tu ubicación. Permite el acceso o escribe el origen en Desde.';},{timeout:12000,maximumAge:0});};grupo.append(boton);if(datos[tipo]){const cambiar=document.createElement('button');cambiar.type='button';cambiar.className='btn btn-link';cambiar.textContent='Editar';cambiar.setAttribute('aria-label','Editar ubicación de '+tipo);cambiar.onclick=()=>editar(tipo);grupo.append(cambiar);}lista.append(grupo);}}
+ entrada.addEventListener('input',()=>{clearTimeout(temporizador);const turno=++revision;resultados.replaceChildren();if(entrada.value.trim().length<2)return;temporizador=setTimeout(async()=>{try{const r=await fetch('/rutas/lugares?q='+encodeURIComponent(entrada.value.trim()));if(!r.ok)throw Error();const puntos=await r.json();if(turno!==revision)return;if(!puntos.length)resultados.textContent='No hay coincidencias. Prueba otra dirección.';for(const p of puntos){const b=document.createElement('button');b.type='button';b.className='btn btn-outline-secondary text-start';b.textContent=p.nombre;b.onclick=()=>{datos[editando]=p;try{localStorage.setItem(clave,JSON.stringify(datos));dialogo.close();pintar();estado.textContent=editando+' guardado.';}catch(e){resultados.textContent='No se pudo guardar en este navegador.';}};resultados.append(b);}}catch(e){if(turno===revision)resultados.textContent='No se pudo buscar. Inténtalo otra vez.'}},250);});pintar();
 }
