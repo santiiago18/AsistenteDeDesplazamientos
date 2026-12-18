@@ -28,23 +28,45 @@ public class DescargaGtfsRepository {
         Path destino;
         Path temporal;
         HttpURLConnection conexion;
+        Throwable fallo;
 
         destino = repositorio.archivo(red);
         Files.createDirectories(destino.getParent());
-        conexion = (HttpURLConnection) URI.create(red.getDescarga()).toURL().openConnection();
-        conexion.setConnectTimeout(6000);
-        conexion.setReadTimeout(10000);
-        temporal = Files.createTempFile(destino.getParent(), red.getArchivo(), ".part");
+        conexion = null;
+        temporal = null;
+        fallo = null;
         try {
+            conexion = (HttpURLConnection) URI.create(red.getDescarga()).toURL().openConnection();
+            conexion.setConnectTimeout(6000);
+            conexion.setReadTimeout(10000);
+            temporal = Files.createTempFile(destino.getParent(), red.getArchivo(), ".part");
             if (conexion.getResponseCode() != 200 || conexion.getContentLengthLong() > LIMITE_BYTES) {
                 throw new IOException("El proveedor no devolvió un ZIP del tamaño esperado.");
             }
             copiar(conexion, temporal);
             validarZip(temporal);
             guardarZip(temporal, destino);
+        } catch (IOException excepcion) {
+            fallo = new IOException("No se pudo actualizar la red GTFS " + red + ": " + excepcion.getMessage(), excepcion);
+            throw (IOException) fallo;
+        } catch (RuntimeException | Error excepcion) {
+            fallo = excepcion;
+            throw excepcion;
         } finally {
-            conexion.disconnect();
-            Files.deleteIfExists(temporal);
+            if (conexion != null) {
+                conexion.disconnect();
+            }
+            if (temporal != null) {
+                try {
+                    Files.deleteIfExists(temporal);
+                } catch (IOException excepcion) {
+                    if (fallo != null) {
+                        fallo.addSuppressed(excepcion);
+                    } else {
+                        throw new IOException("No se pudo eliminar el archivo temporal GTFS " + temporal + ": " + excepcion.getMessage(), excepcion);
+                    }
+                }
+            }
         }
     }
 
@@ -71,11 +93,19 @@ public class DescargaGtfsRepository {
         int leidos;
         long total;
         long inicio;
+        InputStream entrada;
+        OutputStream salida;
+        Throwable fallo;
 
         buffer = new byte[16384];
         total = 0;
         inicio = System.nanoTime();
-        try (InputStream entrada = conexion.getInputStream(); OutputStream salida = Files.newOutputStream(archivo)) {
+        entrada = null;
+        salida = null;
+        fallo = null;
+        try {
+            entrada = conexion.getInputStream();
+            salida = Files.newOutputStream(archivo);
             leidos = entrada.read(buffer);
             while (leidos != -1) {
                 total += leidos;
@@ -85,15 +115,58 @@ public class DescargaGtfsRepository {
                 salida.write(buffer, 0, leidos);
                 leidos = entrada.read(buffer);
             }
+        } catch (IOException excepcion) {
+            fallo = new IOException("No se pudo copiar la descarga GTFS a " + archivo + ": " + excepcion.getMessage(), excepcion);
+            throw (IOException) fallo;
+        } catch (RuntimeException | Error excepcion) {
+            fallo = excepcion;
+            throw excepcion;
+        } finally {
+            try {
+                cerrarRecurso(salida, fallo);
+            } catch (IOException excepcion) {
+                fallo = excepcion;
+                throw excepcion;
+            } finally {
+                cerrarRecurso(entrada, fallo);
+            }
         }
     }
 
     private void validarZip(Path archivo) throws IOException {
-        try (ZipFile zip = new ZipFile(archivo.toFile())) {
+        ZipFile zip;
+        Throwable fallo;
+
+        zip = null;
+        fallo = null;
+        try {
+            zip = new ZipFile(archivo.toFile());
             if (zip.getEntry("routes.txt") == null || zip.getEntry("trips.txt") == null
                     || zip.getEntry("stops.txt") == null || zip.getEntry("stop_times.txt") == null
                     || (zip.getEntry("calendar.txt") == null && zip.getEntry("calendar_dates.txt") == null)) {
                 throw new IOException("El ZIP no tiene las tablas obligatorias de GTFS.");
+            }
+        } catch (IOException excepcion) {
+            fallo = new IOException("No se pudo validar el archivo GTFS " + archivo + ": " + excepcion.getMessage(), excepcion);
+            throw (IOException) fallo;
+        } catch (RuntimeException | Error excepcion) {
+            fallo = excepcion;
+            throw excepcion;
+        } finally {
+            cerrarRecurso(zip, fallo);
+        }
+    }
+
+    private void cerrarRecurso(java.io.Closeable recurso, Throwable falloOriginal) throws IOException {
+        if (recurso != null) {
+            try {
+                recurso.close();
+            } catch (IOException excepcion) {
+                if (falloOriginal != null) {
+                    falloOriginal.addSuppressed(excepcion);
+                } else {
+                    throw new IOException("No se pudo cerrar el recurso de la descarga GTFS: " + excepcion.getMessage(), excepcion);
+                }
             }
         }
     }
