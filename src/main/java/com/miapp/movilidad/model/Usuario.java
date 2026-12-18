@@ -29,6 +29,9 @@ public class Usuario {
     @Column(name = "google_sub", unique = true)
     private String googleSub;
 
+    @Column(name = "telegram_chat_id", unique = true)
+    private Long telegramChatId;
+
     @Column(name = "contrasena", nullable = false)
     private String contrasenaHash;
 
@@ -63,6 +66,8 @@ public class Usuario {
     }
 
     public String getGoogleSub() { return googleSub; }
+    public Long getTelegramChatId() { return telegramChatId; }
+    public void vincularTelegram(Long chatId) { this.telegramChatId = chatId; }
 
     public void vincularGoogle(String sub) { this.googleSub = sub; }
 

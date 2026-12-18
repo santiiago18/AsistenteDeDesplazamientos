@@ -25,16 +25,22 @@ public class AccesoController {
     private final CitaMovilidadRepository citas;
     private final EspacioPersonalRepository espacios;
     private final boolean configurado;
+    private final com.miapp.movilidad.service.impl.TelegramBotService telegram;
+    private final com.miapp.movilidad.repository.AvisoTelegramRepository avisosTelegram;
 
     public AccesoController(UsuarioActual actual, UsuarioService usuarios, VinculoGoogleRepository vinculos,
                             CitaMovilidadRepository citas, EspacioPersonalRepository espacios,
                             @Value("${app.google-calendar.client-id}") String id,
-                            @Value("${app.google-calendar.client-secret}") String secreto) {
+                            @Value("${app.google-calendar.client-secret}") String secreto,
+                            com.miapp.movilidad.service.impl.TelegramBotService telegram,
+                            com.miapp.movilidad.repository.AvisoTelegramRepository avisosTelegram) {
         this.actual = actual;
         this.usuarios = usuarios;
         this.vinculos = vinculos;
         this.citas = citas;
         this.espacios = espacios;
+        this.telegram = telegram;
+        this.avisosTelegram = avisosTelegram;
         configurado = !id.isBlank() && !secreto.isBlank();
     }
 
@@ -47,7 +53,15 @@ public class AccesoController {
     @GetMapping("/perfil")
     public String perfil(Model modelo) {
         modelo.addAttribute("cuenta", actual.obtener());
+        modelo.addAttribute("telegramConfigurado", telegram.configurado());
         return "perfil";
+    }
+
+    @PostMapping("/perfil/telegram/vincular")
+    public String vincularTelegram(RedirectAttributes redireccion) {
+        if (!telegram.configurado()) { redireccion.addFlashAttribute("error", "Configura TELEGRAM_BOT_TOKEN y reinicia la aplicación."); return "redirect:/perfil"; }
+        redireccion.addFlashAttribute("codigoTelegram", telegram.crearCodigo(actual.obtener()));
+        return "redirect:/perfil";
     }
 
     @PostMapping("/perfil/eliminar-datos")
@@ -64,6 +78,7 @@ public class AccesoController {
         }
         id = actual.id();
         citas.deleteByTrayectoUsuarioId(id);
+        avisosTelegram.borrarDelUsuario(id);
         vinculos.deleteByUsuarioId(id);
         espacios.deleteById(id);
         usuarios.eliminar(id);

@@ -12,9 +12,11 @@
         <p>Has iniciado sesión con Google. Tus trayectos y tu agenda son privados.</p>
         <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-primary" th:href="@{/agenda/google}">Gestionar Google Calendar</a>
+            <form method="post" th:action="@{/perfil/telegram/vincular}"><button class="btn btn-outline-primary" type="submit">Generar código para vincular Telegram</button></form>
 
         </div>
     </section>
+    <section class="panel mb-4"><h2 class="h4">Recordatorios por Telegram</h2><p th:if="${telegramConfigurado}">Abre <a href="https://t.me/MovilidadUAX_bot">@MovilidadUAX_bot</a>, pulsa Iniciar y envía <code>/vincular CODIGO</code>.</p><p th:unless="${telegramConfigurado}">El bot no está configurado. Añade TELEGRAM_BOT_TOKEN y reinicia la aplicación.</p><div th:if="${codigoTelegram}" class="alert alert-info">Código temporal (10 minutos): <strong th:text="${codigoTelegram}"></strong></div><p>Recibirás avisos de citas 24 horas y 1 hora antes. Para desconectar, envía <code>/desvincular</code> al bot.</p></section>
 
 <section class="panel my-4" id="apariencia"><h2>Apariencia</h2><p>Elige una paleta para este navegador.</p><div id="paletas-opciones" role="group" aria-label="Paleta de colores"></div><label class="modo-oscuro-control"><span>Negro Total · modo oscuro</span><input type="checkbox" id="modo-oscuro"><span class="modo-oscuro-pista">Desactivado</span></label><p id="apariencia-estado" role="status"></p></section>    <section class="panel mb-4">
         <h2 class="h4 mb-3">Centro de privacidad</h2>

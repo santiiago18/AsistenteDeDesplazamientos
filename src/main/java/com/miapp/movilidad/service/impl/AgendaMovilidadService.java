@@ -24,13 +24,17 @@ public class AgendaMovilidadService {
     private final TrayectoService trayectos;
     private final PlanificadorService planificador;
     private final Clock reloj;
+    private final TelegramBotService telegram;
+    private final com.miapp.movilidad.repository.AvisoTelegramRepository avisosTelegram;
 
     public AgendaMovilidadService(CitaMovilidadRepository citas, TrayectoService trayectos,
-                                    PlanificadorService planificador, Clock reloj) {
+                                    PlanificadorService planificador, Clock reloj,
+                                    com.miapp.movilidad.repository.AvisoTelegramRepository avisosTelegram, TelegramBotService telegram) {
         this.citas = citas;
         this.trayectos = trayectos;
         this.planificador = planificador;
         this.reloj = reloj;
+        this.avisosTelegram=avisosTelegram; this.telegram=telegram;
     }
 
     public List<CitaMovilidad> listar(LocalDate desde, LocalDate hasta) {
@@ -65,11 +69,18 @@ public class AgendaMovilidadService {
         }
         trayecto = trayectos.obtener(formulario.getTrayectoId());
         cita = citas.save(new CitaMovilidad(titulo, inicio, trayecto));
+        programarTelegram(cita);
+        Long chatTelegram = trayecto.getUsuario().getTelegramChatId();
+        if (chatTelegram != null) {
+            telegram.enviar(chatTelegram, "Viaje programado: " + titulo + " el " + inicio.format(HORA)
+                    + ". Te avisaré 24 horas y 1 hora antes.");
+        }
         return cita.getId();
     }
 
     @Transactional
     public void eliminar(Long id) {
+        avisosTelegram.borrarDeCita(id);
         citas.delete(obtener(id));
     }
 
@@ -100,4 +111,17 @@ public class AgendaMovilidadService {
         }
         persistida.guardarResumen(resumen);
     }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60000, initialDelay = 15000)
+    @Transactional
+    public void enviarRecordatoriosTelegram() {
+        for(var aviso:avisosTelegram.findTop100ByEnviadoFalseAndProgramadoLessThanEqualOrderByProgramadoAsc(LocalDateTime.now(reloj))) {
+            var usuario=aviso.getCita().getTrayecto().getUsuario();
+            if(usuario.getTelegramChatId()==null) { aviso.marcarEnviado(); continue; }
+            telegram.enviar(usuario.getTelegramChatId(),"Recordatorio: "+aviso.getCita().getTitulo()+" es "+(aviso.getHorasAntes()==24?"mañana":"en una hora")+" ("+aviso.getCita().getInicio().format(HORA)+"). Consulta el plan en la aplicación.");
+            aviso.marcarEnviado();
+        }
+    }
+
+    private void programarTelegram(CitaMovilidad cita) { for(int h:new int[]{24,1}) { LocalDateTime cuando=cita.getInicio().minusHours(h); if(cuando.isAfter(LocalDateTime.now(reloj))) avisosTelegram.save(new com.miapp.movilidad.model.AvisoTelegram(cita,h,cuando)); } }
 }
